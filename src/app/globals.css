@@ -1,0 +1,18 @@
+@import "tailwindcss";
+@source "../";
+@plugin "@tailwindcss/forms";
+
+@source inline("{bg,text,border,outline}-{red,green,blue,yellow,purple,orange,gray,slate,indigo,pink}-{100,200,300,400,500,600,700,800,900}");
+@source inline("hover:{bg,text,border,outline}-{red,green,blue,yellow,purple,orange,gray,slate,indigo,pink}-{100,200,300,400,500,600,700,800,900}");
+@source inline("focus-visible:outline-{red,green,blue,yellow,purple,orange,gray,slate,indigo,pink}-{100,200,300,400,500,600,700,800,900}");
+@source inline("h-{6,7,8,9,10,11,12,14,16} w-{6,7,8,9,10,11,12,14,16} p-{1,2,3,4,5,6,7,8} px-{1,2,3,4,5,6} py-{1,2,3,4,5,6}");
+
+@utility text-xxs {
+  font-size: 0.625rem;
+  line-height: 1rem;
+}
+
+@utility text-xxx {
+  font-size: 0.5rem;
+  line-height: 0.875rem;
+}

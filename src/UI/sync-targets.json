@@ -1,0 +1,7 @@
+{
+  "deps": {
+    "typescript": "6.0.3",
+    "stockfish": "18.0.8"
+  },
+  "overrides": {}
+}
