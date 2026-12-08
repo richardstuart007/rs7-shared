@@ -152,7 +152,7 @@ export default function OwnerSyncVersions() {
   const [filterMajor, setFilterMajor] = useState(true)
   const [filterMinor, setFilterMinor] = useState(true)
   const [filterPatch, setFilterPatch] = useState(true)
-  const [projectListWarnings, setProjectListWarnings] = useState<ProjectListWarnings>({ unlisted: [], missing: [] })
+  const [projectListWarnings, setProjectListWarnings] = useState<ProjectListWarnings>({ unlisted: [], missing: [], projectsDir: '' })
   const [reinstallMessage, setReinstallMessage] = useState<{ ok: boolean; message: string } | null>(null)
   const [openingProject, setOpeningProject] = useState<string | null>(null)
   const [reinstallNeeded, setReinstallNeeded] = useState<ReinstallNeeded | null>(null)
@@ -221,7 +221,7 @@ export default function OwnerSyncVersions() {
   const showUnlistedWarning = projectListWarnings.unlisted.length > 0
   const unlistedWarningText = `Unlisted project(s): ${projectListWarnings.unlisted.join(', ')} — add to OwnerSyncVersions_projects (constants.ts) to show them`
   const showMissingWarning = projectListWarnings.missing.length > 0
-  const missingWarningText = `Listed project(s) not found: ${projectListWarnings.missing.join(', ')} — no package.json folder under C:\\claude\\github`
+  const missingWarningText = `Listed project(s) not found: ${projectListWarnings.missing.join(', ')} — no package.json folder under ${projectListWarnings.projectsDir}`
   const reinstallMessageClass = `text-xxs ${reinstallMessage?.ok ? 'text-gray-500' : 'text-red-600'}`
 
   return (

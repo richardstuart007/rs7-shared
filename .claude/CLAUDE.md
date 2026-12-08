@@ -312,3 +312,14 @@ Without this, the class appears in the HTML but no CSS rule is generated and the
 ## Schema file
 
 `scripts/schema.sql` is the single source of truth for the database structure of `rs7-shared`-owned tables (`x`-prefixed). Every new shared table and index must be added here.
+
+## Outstanding items
+
+- **Old project names still in docs/comments (heading 3 of the rs7 clean-up).** Replace with the
+  agreed rs7 names (next-bridge → rs7-bridge, chess → rs7-chess, etc.):
+  - `src/tables/cache/userCache_store.ts` ~line 141 — "next-bridgeschool's userCache_purge"
+  - `CONSUMING_PROJECTS.md` ~lines 190, 205, 208, 323, 561–562 — examples naming next-dbadmin,
+    next-bridge, chess (line 205 is an old "real incident" story — could be dropped instead)
+  - `DESIGN_PATTERNS.md` — ~47 references: every pattern's "Reference implementation" path
+    (e.g. `chess/src/...`) plus dated incident stories; decide rename-only vs. also stripping the
+    old incident history

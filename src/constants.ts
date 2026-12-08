@@ -298,9 +298,9 @@ export const OwnerSyncVersions_npmRegistryFetchTimeoutMs = 5000
 //  A deliberate, user-maintained list (user decision 2026-12-07: an explicit list is easier
 //  to follow than rules that inspect each project) — not a violation of "never hardcode a
 //  list of project names", which still applies everywhere else. The tab still scans
-//  C:\claude\github, but only to warn about folders missing from this list (and listed
+//  C:\claude\rs7, but only to warn about folders missing from this list (and listed
 //  names with no folder). A new project appears in the tab only once it is added here.
-//    name      — the project's folder name under C:\claude\github
+//    name      — the project's folder name under C:\claude\rs7
 //    reinstall — applies the reinstall-needed check (red/green on its VS Code button: any
 //                declared version not exactly matching node_modules). The Expo native apps
 //                are false (their ~ ranges would always show red). Every project except this
@@ -311,16 +311,16 @@ export const OwnerSyncVersions_npmRegistryFetchTimeoutMs = 5000
 export type OwnerSyncVersions_project = { name: string; reinstall: boolean; sync: boolean }
 export const OwnerSyncVersions_projects: OwnerSyncVersions_project[] = [
   { name: 'rs7-shared', reinstall: false, sync: true },
-  { name: 'bristol-house', reinstall: true, sync: true },
-  { name: 'chess', reinstall: true, sync: true },
-  { name: 'claude_setup', reinstall: true, sync: true },
-  { name: 'infostore', reinstall: true, sync: true },
-  { name: 'next-bridge', reinstall: true, sync: true },
-  { name: 'next-bridgeschool', reinstall: true, sync: true },
-  { name: 'next-dbadmin', reinstall: true, sync: true },
-  { name: 'richard-dashboard', reinstall: true, sync: true },
-  { name: 'bridgequiz-native', reinstall: false, sync: false },
-  { name: 'bridgeschool-native', reinstall: false, sync: false },
+  { name: 'rs7-bristol-house', reinstall: true, sync: true },
+  { name: 'rs7-chess', reinstall: true, sync: true },
+  { name: 'rs7-claude-setup', reinstall: true, sync: true },
+  { name: 'rs7-infostore', reinstall: true, sync: true },
+  { name: 'rs7-bridge', reinstall: true, sync: true },
+  { name: 'rs7-bridgeschool', reinstall: true, sync: true },
+  { name: 'rs7-dbadmin', reinstall: true, sync: true },
+  { name: 'rs7-dashboard', reinstall: true, sync: true },
+  { name: 'rs7-bridgequiz-native', reinstall: false, sync: false },
+  { name: 'rs7-bridgeschool-native', reinstall: false, sync: false },
 ]
 
 //

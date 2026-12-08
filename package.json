@@ -1,6 +1,6 @@
 {
   "name": "rs7-shared",
-  "version": "2.1.98",
+  "version": "2.1.99",
   "description": "Shared Next.js package — DB access, UI components, caching, admin panels, and schema tools",
   "private": true,
   "scripts": {

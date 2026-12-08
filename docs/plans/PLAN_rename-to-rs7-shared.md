@@ -9,7 +9,7 @@ Rename nextjs-shared to rs7-shared throughout this project
       "including next-bridge's `nextjs-shared/useBackNav` imports" → "including consumers' `rs7-shared/useBackNav` imports"
 - [x] 3. Replace every remaining `nextjs-shared` with `rs7-shared` in every file except `package-lock.json` (package.json name, page titles/headings, section-exceptions.json key, Versions-tab project list entry, comments, CONSUMING_PROJECTS.md, DESIGN_PATTERNS.md, .claude/CLAUDE.md)
 - [x] 4. Verify no `nextjs-shared` remains outside `package-lock.json`
-- [ ] 5. User runs (rewrites package-lock.json with the new package name — the earlier install ran before package.json was renamed, so package-lock.json lines 2 and 8 still say nextjs-shared):
+- [x] 5. User runs (rewrites package-lock.json with the new package name — the earlier install ran before package.json was renamed, so package-lock.json lines 2 and 8 still say nextjs-shared):
   npm install
 
 ## Changes

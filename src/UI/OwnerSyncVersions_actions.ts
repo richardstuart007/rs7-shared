@@ -11,12 +11,13 @@ import {
 import { isAheadOfLatest } from './OwnerSyncVersions_semver'
 import { write_logging } from '../tables/tableGeneric/write_logging'
 
-const GITHUB_DIR = resolve(process.cwd(), '..')
+const PROJECTS_DIR = resolve(process.cwd(), '..')
 const TARGETS_FILE = resolve(process.cwd(), 'src', 'UI', 'sync-targets.json')
 
 export type ProjectListWarnings = {
   unlisted: string[]
   missing: string[]
+  projectsDir: string
 }
 
 export type GitStatus = {
@@ -57,15 +58,15 @@ export type SectionMatrix = Record<string, Record<string, string | null>>
 
 //----------------------------------------------------------------------------------
 //  discoverProjects — the projects in OwnerSyncVersions_projects (constants.ts) whose
-//  folder under GITHUB_DIR has a package.json, in the constant's order (= column order)
+//  folder under PROJECTS_DIR has a package.json, in the constant's order (= column order)
 //
 //  Returns:
 //    each project's directory name, absolute path, and its reinstall/sync flags
 //----------------------------------------------------------------------------------
 function discoverProjects(): { name: string; absPath: string; reinstall: boolean; sync: boolean }[] {
   const result = OwnerSyncVersions_projects
-    .filter(p => existsSync(join(GITHUB_DIR, p.name, 'package.json')))
-    .map(p => ({ name: p.name, absPath: join(GITHUB_DIR, p.name), reinstall: p.reinstall, sync: p.sync }))
+    .filter(p => existsSync(join(PROJECTS_DIR, p.name, 'package.json')))
+    .map(p => ({ name: p.name, absPath: join(PROJECTS_DIR, p.name), reinstall: p.reinstall, sync: p.sync }))
   return result
 }
 
@@ -74,18 +75,19 @@ function discoverProjects(): { name: string; absPath: string; reinstall: boolean
 //  actually on disk, so a new or removed project is never silently ignored
 //
 //  Returns:
-//    unlisted — folders under GITHUB_DIR with a package.json that are not in the list
-//    missing  — listed names with no package.json folder under GITHUB_DIR
+//    unlisted — folders under PROJECTS_DIR with a package.json that are not in the list
+//    missing  — listed names with no package.json folder under PROJECTS_DIR
+//    projectsDir — the folder that was scanned (PROJECTS_DIR), for the warning text
 //----------------------------------------------------------------------------------
 export async function action_readProjectListWarnings(): Promise<ProjectListWarnings> {
   const listed = new Set(OwnerSyncVersions_projects.map(p => p.name))
-  const onDisk = readdirSync(GITHUB_DIR, { withFileTypes: true })
-    .filter(e => e.isDirectory() && existsSync(join(GITHUB_DIR, e.name, 'package.json')))
+  const onDisk = readdirSync(PROJECTS_DIR, { withFileTypes: true })
+    .filter(e => e.isDirectory() && existsSync(join(PROJECTS_DIR, e.name, 'package.json')))
     .map(e => e.name)
   const onDiskSet = new Set(onDisk)
   const unlisted = onDisk.filter(name => !listed.has(name)).sort()
   const missing = OwnerSyncVersions_projects.map(p => p.name).filter(name => !onDiskSet.has(name))
-  const result: ProjectListWarnings = { unlisted, missing }
+  const result: ProjectListWarnings = { unlisted, missing, projectsDir: PROJECTS_DIR }
   return result
 }
 
@@ -97,7 +99,7 @@ export async function action_readProjectListWarnings(): Promise<ProjectListWarni
 //
 //  Params:
 //    name — project folder name; must be in OwnerSyncVersions_projects, have a
-//           package.json folder under GITHUB_DIR, and not be this app's own folder
+//           package.json folder under PROJECTS_DIR, and not be this app's own folder
 //           (its window is already open). Any reinstall flag (agreed 2026-12-07: the
 //           native apps need the button too)
 //
@@ -191,7 +193,7 @@ async function startViaWindows(commandLine: string): Promise<void> {
 //    mismatches  — [project] -> 'pkg: declared → installed' lines; empty = up to date.
 //                  Checks dependencies/devDependencies/peerDependencies (not overrides
 //                  or lockfile-only transitive deps). A `github:`/other URL spec is compared
-//                  with that package's committed version when its repo is under GITHUB_DIR,
+//                  with that package's committed version when its repo is under PROJECTS_DIR,
 //                  otherwise skipped.
 //----------------------------------------------------------------------------------
 export async function action_readReinstallNeeded(): Promise<ReinstallNeeded> {
@@ -503,7 +505,7 @@ function bumpDownPatch(version: string): string {
 //  from the package's own committed package.json (git show HEAD:package.json)
 //
 //  Params:
-//    packages — package names to look up (matched against GITHUB_DIR/<pkg>)
+//    packages — package names to look up (matched against PROJECTS_DIR/<pkg>)
 //
 //  Returns:
 //    a {package: version} map — the version on the current commit, i.e. what a
@@ -514,7 +516,7 @@ function bumpDownPatch(version: string): string {
 export async function action_readLocalPackageVersions(packages: string[]): Promise<Record<string, string>> {
   const result: Record<string, string> = {}
   for (const pkg of packages) {
-    const pkgDir = join(GITHUB_DIR, pkg)
+    const pkgDir = join(PROJECTS_DIR, pkg)
     const localPkgPath = join(pkgDir, 'package.json')
     if (!existsSync(localPkgPath)) continue
     //
