@@ -1,7 +1,7 @@
 # DESIGN_PATTERNS.md — Cross-Project Architectural Pattern Index
 
 This file indexes established **architectural/backend mechanisms** that recur (or plausibly will
-recur) across projects under `C:\Users\richa\claude\github` — pipeline structuring, run-id/logging
+recur) across projects under `C:\claude\rs7` — pipeline structuring, run-id/logging
 allocation, sync/dedup strategies, data-integrity workarounds, backup/copy tooling, purge/archival
 strategies. It exists so a session working in project A can check whether project B already solved
 the same design problem, instead of independently re-inventing a variant.
