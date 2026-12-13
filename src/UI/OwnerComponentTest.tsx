@@ -680,6 +680,7 @@ type BoxProps = {
   chevronClass: string
   collapsible: boolean
   defaultOpen: boolean
+  storageKey: string
 }
 const boxDefaults: BoxProps = {
   title: 'Box Title',
@@ -690,6 +691,7 @@ const boxDefaults: BoxProps = {
   chevronClass: MyBox_chevronDftClass,
   collapsible: false,
   defaultOpen: true,
+  storageKey: '',
 }
 
 //----------------------------------------------------------------------------------
@@ -743,6 +745,14 @@ function MyBoxTab() {
           <ControlRow label='defaultOpen'>
             <input type='checkbox' checked={draft.defaultOpen} onChange={e => setDraft(d => ({ ...d, defaultOpen: e.target.checked }))} />
           </ControlRow>
+          <ControlRow label='storageKey'>
+            <MyInput
+              value={draft.storageKey}
+              onChange={e => setDraft(d => ({ ...d, storageKey: e.target.value }))}
+              placeholder='e.g. rs7_shr_demo_mybox_open'
+              overrideClass='w-full'
+            />
+          </ControlRow>
           <div className='mt-3'>
             <MyButton type='submit'>Apply</MyButton>
           </div>
@@ -750,7 +760,7 @@ function MyBoxTab() {
       }
       preview={
         <MyBox
-          key={`${applied.collapsible}-${applied.defaultOpen}`}
+          key={`${applied.collapsible}-${applied.defaultOpen}-${applied.storageKey}`}
           title={applied.title}
           className={applied.className}
           titleClass={applied.titleClass || undefined}
@@ -758,6 +768,7 @@ function MyBoxTab() {
           chevronClass={applied.chevronClass || undefined}
           collapsible={applied.collapsible}
           defaultOpen={applied.defaultOpen}
+          storageKey={applied.storageKey || undefined}
         >
           <p className='text-xs'>{applied.content}</p>
         </MyBox>
@@ -771,6 +782,7 @@ function MyBoxTab() {
           <ReturnRow label='chevronClass' value={applied.chevronClass} />
           <ReturnRow label='collapsible' value={String(applied.collapsible)} />
           <ReturnRow label='defaultOpen' value={String(applied.defaultOpen)} />
+          <ReturnRow label='storageKey' value={applied.storageKey || '(none)'} />
         </>
       }
     />

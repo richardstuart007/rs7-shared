@@ -435,7 +435,7 @@ prop list, a second header with that detail. Import each by name, e.g.
 | `MyPagination` | Page-number pagination controls |
 | `MyPaginationFooter` | `MySelectRows` + `MyPagination` + a total-rows count combined in one row |
 | `MyTab` | Single tab button (`underline`/`pill` variant); active state and click handling owned by the caller |
-| `MyBox` | Bordered container box, optionally collapsible |
+| `MyBox` | Bordered container box, optionally collapsible; `storageKey` (an `rs7_`-prefixed key) remembers open/closed in localStorage |
 | `MyToggle` | Toggle switch |
 | `MySelectTable` | Labelled select whose options are always fetched from a DB table |
 | `MyCheckbox` | Always-expanded multi-select checkbox group with search/sort/min-max — for dedicated form space; use `MySelectMulti` instead for a collapsed filter-bar control |
