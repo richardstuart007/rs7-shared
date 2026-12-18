@@ -21,12 +21,20 @@
 //
 //  2) NOTES
 //    Auto-selects the single option when the (filtered) option list narrows to exactly one.
+//    With includeBlank false and 2+ options, a selectedOption that matches no option (e.g. the
+//    caller's starting '' or 0) is replaced with the first option once the options have loaded,
+//    so the caller's state, the shown value and the posted value always agree. The same applies
+//    to the search-filtered list: if the search box filters out the selection, the first
+//    remaining option is selected; if nothing remains, the selection is left alone.
+//    With includeBlank true, a non-matching value is left alone (the blank shows "nothing chosen").
 //    Always fetches from `table` on mount (no `tableData` escape hatch).
 //
 //  3) CHANGE HISTORY
 //    2026-09-18 — fixed the auto-select-on-single-match effect firing before the table fetch
 //                 resolved (only the blank placeholder loaded yet), which silently cleared an
 //                 already-selected value; now guarded by hasRealOptions
+//    2026-12-19 — includeBlank false: a selectedOption matching no (filtered) option is now set to
+//                 the first option, instead of the browser showing it while state kept the old value
 //==============================================================================================
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
@@ -132,6 +140,28 @@ export default function MySelectTable<T extends string, U extends string>({
       setSelectedOption(valueUpdate)
     }
   }, [hasRealOptions, filteredOptions, selectedOption, setSelectedOption])
+
+  //----------------------------------------------------------------------------------------------
+  //  No-match auto-select — with no blank option and 2+ (filtered) options, a selectedOption that
+  //  matches none of them would make the browser show the first option without firing onChange,
+  //  so the caller's state and the shown/posted value would disagree. Select the first option so
+  //  all three agree. Also covers the search box filtering out the current selection.
+  //----------------------------------------------------------------------------------------------
+  useEffect(() => {
+    if (loading) return
+    if (includeBlank) return
+    if (!hasRealOptions) return
+    if (filteredOptions.length < 2) return
+    //
+    //  Compare as strings — numeric values are stored in state as numbers
+    //
+    const selectedText = String(selectedOption)
+    const hasMatch = filteredOptions.some(option => String(option.value) === selectedText)
+    if (hasMatch) return
+    const value = filteredOptions[0].value
+    const valueUpdate = value !== '' && !isNaN(Number(value)) ? Number(value) : value
+    setSelectedOption(valueUpdate)
+  }, [loading, includeBlank, hasRealOptions, filteredOptions, selectedOption, setSelectedOption])
 
   //----------------------------------------------------------------------------------------------
   //  Fetch dropdown options

@@ -1666,6 +1666,9 @@ function MySelectTableTab() {
             <MyButton type='button' onClick={() => setDemoRunId(id => id + 1)}>
               Simulate reload (keep current selection)
             </MyButton>
+            <MyButton type='button' onClick={() => setSelectedOption('')}>
+              Clear selection (set to &apos;&apos;)
+            </MyButton>
           </div>
         </form>
       }
@@ -1698,6 +1701,10 @@ function MySelectTableTab() {
           <ReturnRow
             label='reload demo'
             value='select a value above, then click "Simulate reload" — it should still be selected once the table re-fetches'
+          />
+          <ReturnRow
+            label='no-match demo'
+            value='untick includeBlank and Apply (or click "Clear selection") — selectedOption should show the first option, not "(none)"; with searchEnabled, type a filter that hides the selection — selectedOption should follow the first match'
           />
         </>
       }
