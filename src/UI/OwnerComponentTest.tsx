@@ -324,8 +324,8 @@ function parseRestProps(str: string): Record<string, string> {
 //  ─── Tab components ────────────────────────────────────────────────────────────
 //
 
-type BtnProps = { label: string; overrideClass: string; restProps: string }
-const btnDefaults: BtnProps = { label: 'Click me', overrideClass: '', restProps: 'aria-disabled="true"' }
+type BtnProps = { label: string; overrideClass: string; disabled: boolean; restProps: string }
+const btnDefaults: BtnProps = { label: 'Click me', overrideClass: '', disabled: false, restProps: '' }
 
 //----------------------------------------------------------------------------------
 //  MyButtonTab — interactive demo of MyButton: props, live preview, and returns
@@ -350,6 +350,9 @@ function MyButtonTab() {
               overrideClass='w-full h-48'
             />
           </ControlRow>
+          <ControlRow label='disabled'>
+            <MyToggle inputName='demo-button-disabled' inputValue={draft.disabled} onChange={e => setDraft(d => ({ ...d, disabled: e.target.checked }))} />
+          </ControlRow>
           <ControlRow label='rest props'>
             <MyTextarea
               value={draft.restProps}
@@ -364,6 +367,7 @@ function MyButtonTab() {
       }
       preview={
         <MyButton
+          disabled={applied.disabled}
           overrideClass={applied.overrideClass}
           {...parseRestProps(applied.restProps)}
           onClick={() => {
@@ -400,7 +404,7 @@ function MyButtonTab() {
 }
 
 type InputProps = { placeholder: string; type: string; overrideClass: string; disabled: boolean; restProps: string }
-const inputDefaults: InputProps = { placeholder: 'Enter text', type: 'text', overrideClass: '', disabled: false, restProps: 'aria-disabled="true"' }
+const inputDefaults: InputProps = { placeholder: 'Enter text', type: 'text', overrideClass: '', disabled: false, restProps: '' }
 
 //----------------------------------------------------------------------------------
 //  MyInputTab — interactive demo of MyInput: props, live preview, and returns
@@ -596,7 +600,7 @@ function MyInputNumericTab() {
 }
 
 type TextareaProps = { placeholder: string; overrideClass: string; disabled: boolean; restProps: string }
-const textareaDefaults: TextareaProps = { placeholder: 'Enter text', overrideClass: '', disabled: false, restProps: 'aria-disabled="true"' }
+const textareaDefaults: TextareaProps = { placeholder: 'Enter text', overrideClass: '', disabled: false, restProps: '' }
 
 //----------------------------------------------------------------------------------
 //  MyTextareaTab — interactive demo of MyTextarea: props, live preview, and returns
@@ -1376,6 +1380,7 @@ type SelectControlProps = {
   searchEnabled: boolean
   includeBlank: boolean
   searchClass: string
+  disabled: boolean
 }
 const selectDefaults: SelectControlProps = {
   label: 'Pick one',
@@ -1388,6 +1393,7 @@ const selectDefaults: SelectControlProps = {
   searchEnabled: false,
   includeBlank: false,
   searchClass: '',
+  disabled: false,
 }
 
 //----------------------------------------------------------------------------------
@@ -1463,6 +1469,9 @@ function MySelectTab() {
           <ControlRow label='searchClass'>
             <MyTextarea value={draft.searchClass} onChange={e => setDraft(d => ({ ...d, searchClass: e.target.value }))} overrideClass='w-full h-16' />
           </ControlRow>
+          <ControlRow label='disabled'>
+            <MyToggle inputName='demo-select-disabled' inputValue={draft.disabled} onChange={e => setDraft(d => ({ ...d, disabled: e.target.checked }))} />
+          </ControlRow>
           <div className='mt-3 flex items-center gap-2'>
             <MyButton type='submit'>Apply</MyButton>
             <MyButton type='button' onClick={simulateDelayedLoad}>
@@ -1474,6 +1483,7 @@ function MySelectTab() {
       preview={
         <MySelect
           label={applied.label}
+          disabled={applied.disabled}
           options={demoOptions}
           overrideClass={applied.overrideClass}
           labelClass={applied.labelClass || undefined}
@@ -2013,10 +2023,11 @@ function MySelectRowsTab() {
   }
 }
 
-type ToggleControlProps = { inputName: string; inputValue: boolean; overrideClass: string; labelClass: string }
+type ToggleControlProps = { inputName: string; inputValue: boolean; disabled: boolean; overrideClass: string; labelClass: string }
 const toggleDefaults: ToggleControlProps = {
   inputName: 'my-toggle',
   inputValue: false,
+  disabled: false,
   overrideClass: '',
   labelClass: 'inline-flex items-center cursor-pointer',
 }
@@ -2045,6 +2056,9 @@ function MyToggleTab() {
           <ControlRow label='labelClass'>
             <MyInput value={draft.labelClass} onChange={e => setDraft(d => ({ ...d, labelClass: e.target.value }))} overrideClass='w-full' />
           </ControlRow>
+          <ControlRow label='disabled'>
+            <MyToggle inputName='demo-toggle-disabled' inputValue={draft.disabled} onChange={e => setDraft(d => ({ ...d, disabled: e.target.checked }))} />
+          </ControlRow>
           <div className='mt-3'>
             <MyButton type='submit'>Apply</MyButton>
           </div>
@@ -2054,6 +2068,7 @@ function MyToggleTab() {
         <MyToggle
           inputName={applied.inputName}
           inputValue={value}
+          disabled={applied.disabled}
           overrideClass={applied.overrideClass}
           labelClass={applied.labelClass || undefined}
           onChange={e => setValue(e.target.checked)}
@@ -2607,6 +2622,7 @@ type TabControlProps = {
   pillActiveClass: string
   pillInactiveClass: string
   overrideClass: string
+  disabled: boolean
   restProps: string
 }
 const tabDefaults: TabControlProps = {
@@ -2617,6 +2633,7 @@ const tabDefaults: TabControlProps = {
   pillActiveClass: MyTab_pillActiveClass,
   pillInactiveClass: MyTab_pillInactiveClass,
   overrideClass: '',
+  disabled: false,
   restProps: '',
 }
 
@@ -2666,6 +2683,9 @@ function MyTabTab() {
               overrideClass='w-full h-48'
             />
           </ControlRow>
+          <ControlRow label='disabled'>
+            <MyToggle inputName='demo-tab-disabled' inputValue={draft.disabled} onChange={e => setDraft(d => ({ ...d, disabled: e.target.checked }))} />
+          </ControlRow>
           <ControlRow label='rest props'>
             <MyTextarea
               value={draft.restProps}
@@ -2683,6 +2703,7 @@ function MyTabTab() {
           <MyTab
             variant={applied.variant}
             active={active}
+            disabled={applied.disabled}
             underlineActiveClass={applied.underlineActiveClass}
             underlineInactiveClass={applied.underlineInactiveClass}
             pillActiveClass={applied.pillActiveClass}

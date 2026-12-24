@@ -15,7 +15,12 @@
 //      pillActiveClass        — pill-variant active classes
 //      pillInactiveClass      — pill-variant inactive classes
 //      overrideClass          — caller classes merged over the resolved variant/state class
+//      disabled               — fades it with the not-allowed cursor (also sets aria-disabled)
 //      ...rest                — all other standard <button> attributes, passed through
+//
+//  3) CHANGE HISTORY
+//    2026-12-25 — disabled now also sets aria-disabled, so a disabled tab is faded with the
+//                 not-allowed cursor; a caller's own aria-disabled still wins
 //==============================================================================================
 
 import { myMergeClasses } from './MyMergeClasses'
@@ -46,6 +51,7 @@ export function MyTab({
   pillActiveClass = MyTab_pillActiveClass,
   pillInactiveClass = MyTab_pillInactiveClass,
   overrideClass = '',
+  disabled,
   ...rest
 }: Props) {
   const defaultClass = variant === 'pill'
@@ -54,7 +60,7 @@ export function MyTab({
   const className = myMergeClasses(defaultClass, overrideClass)
 
   return (
-    <button type='button' className={className} {...rest}>
+    <button type='button' className={className} disabled={disabled} aria-disabled={disabled} {...rest}>
       {children}
     </button>
   )

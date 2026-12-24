@@ -10,7 +10,12 @@
 //      inputValue    — current checked state
 //      onChange      — checkbox change handler
 //      labelClass    — wrapping <label> classes; defaults to MyToggle_labelDftClass
+//      disabled      — fades the switch with the not-allowed cursor (part of ...rest)
 //      ...rest       — all other standard <input> attributes, passed through to the checkbox
+//
+//  3) CHANGE HISTORY
+//    2026-12-25 — a disabled toggle is now faded with the not-allowed cursor (peer-disabled:
+//                 classes in MyToggle_dftClass)
 //==============================================================================================
 
 import { myMergeClasses } from './MyMergeClasses'

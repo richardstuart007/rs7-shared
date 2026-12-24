@@ -23,6 +23,7 @@
 //      overrideClass  — caller classes merged over MyInputNumeric_dftClass via myMergeClasses
 //      errorClass     — classes appended when value is outside min/max; defaults to
 //                       MyInputNumeric_errorDftClass
+//      disabled       — fades it with the not-allowed cursor (also sets aria-disabled)
 //      ...rest        — all other standard <input> attributes, passed through
 //
 //  2) NOTES
@@ -56,6 +57,8 @@
 //                 also runs a sanitizeRaw pass that strips any disallowed character (including
 //                 blanks and extra decimal points) from the raw text before parsing, so paste/
 //                 drag-drop/IME input is covered too, not just individual keystrokes
+//    2026-12-25 — disabled now also sets aria-disabled, so a disabled input is faded with the
+//                 not-allowed cursor; a caller's own aria-disabled still wins
 //==============================================================================================
 
 import { useEffect, useState } from 'react'
@@ -93,6 +96,7 @@ export function MyInputNumeric({
   onKeyDown,
   onFocus,
   onBlur,
+  disabled,
   ...rest
 }: Props) {
   const rejectDecimalPoint = integerOnly || decimals === 0
@@ -120,6 +124,8 @@ export function MyInputNumeric({
   //
   return (
     <input
+      disabled={disabled}
+      aria-disabled={disabled}
       {...rest}
       type='number'
       min={min}

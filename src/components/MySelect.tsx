@@ -15,6 +15,7 @@
 //      labelClass    — label classes; defaults to MySelect_labelDftClass
 //      containerClass — wrapper classes; defaults to MySelect_containerDftClass
 //      searchClass   — search input classes; defaults to MySelect_searchDftClass
+//      disabled      — fades it with the not-allowed cursor (also sets aria-disabled)
 //      id, value, onChange, ...rest — standard <select> props, passed through
 //
 //  2) NOTES
@@ -29,6 +30,8 @@
 //    2026-09-18 — fixed searchEnabled: the auto-select/auto-clear effect could fire while the
 //                 caller's async options hadn't loaded yet (only the blank placeholder present),
 //                 silently clearing an already-selected value; now guarded by hasRealOptions
+//    2026-12-25 — disabled now also sets aria-disabled, so a disabled select is faded with the
+//                 not-allowed cursor; a caller's own aria-disabled still wins
 //==============================================================================================
 
 import { useEffect, useMemo, useState } from 'react'
@@ -67,6 +70,7 @@ export default function MySelect({
   id,
   value,
   onChange,
+  disabled,
   ...rest
 }: Props) {
   const [searchTerm, setSearchTerm] = useState<string>('')
@@ -164,6 +168,8 @@ export default function MySelect({
           suppressHydrationWarning
           value={value}
           onChange={onChange}
+          disabled={disabled}
+          aria-disabled={disabled}
           {...rest}
         >
           {hasOptions && (

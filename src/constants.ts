@@ -253,10 +253,10 @@ export const MySelectRows_staticTextClass = 'text-xs text-gray-700'
 //
 //  MyTab — one default class per variant/active combination
 //
-export const MyTab_underlineActiveClass   = 'px-3 py-1.5 text-sm font-medium border-b-2 -mb-px border-blue-600 text-blue-700'
-export const MyTab_underlineInactiveClass = 'px-3 py-1.5 text-sm font-medium border-b-2 -mb-px border-transparent text-gray-500 hover:text-gray-700'
-export const MyTab_pillActiveClass        = 'px-3 py-1 text-xs rounded border bg-blue-600 text-white border-blue-600'
-export const MyTab_pillInactiveClass      = 'px-3 py-1 text-xs rounded border bg-white text-gray-600 border-gray-300 hover:bg-gray-50'
+export const MyTab_underlineActiveClass   = 'px-3 py-1.5 text-sm font-medium border-b-2 -mb-px border-blue-600 text-blue-700 aria-disabled:opacity-50 aria-disabled:cursor-not-allowed'
+export const MyTab_underlineInactiveClass = 'px-3 py-1.5 text-sm font-medium border-b-2 -mb-px border-transparent text-gray-500 hover:text-gray-700 aria-disabled:opacity-50 aria-disabled:cursor-not-allowed'
+export const MyTab_pillActiveClass        = 'px-3 py-1 text-xs rounded border bg-blue-600 text-white border-blue-600 aria-disabled:opacity-50 aria-disabled:cursor-not-allowed'
+export const MyTab_pillInactiveClass      = 'px-3 py-1 text-xs rounded border bg-white text-gray-600 border-gray-300 hover:bg-gray-50 aria-disabled:opacity-50 aria-disabled:cursor-not-allowed'
 
 //
 //  MyTextarea
@@ -285,6 +285,7 @@ export const MyToggle_dftClass = [
   'peer-checked:after:border-white after:border-gray-300 after:border dark:border-gray-600',
   'bg-gray-400 dark:bg-gray-700 after:bg-white peer-checked:bg-blue-600',
   'after:transition-transform',
+  'peer-disabled:opacity-50 peer-disabled:cursor-not-allowed',
 ].join(' ')
 export const MyToggle_labelDftClass = 'inline-flex items-center cursor-pointer'
 

@@ -262,17 +262,17 @@ All are React client components. Import individually.
 | `rs7-shared/useBackNav` | `saveBackNav`/`useBackNav` pair for remembering the exact path (incl. query string) to return to after navigating into a detail page — see usage below |
 | `rs7-shared/useTabQueryState` | Syncs a tabbed component's active tab to a URL query param (built on `nuqs`) — see usage below |
 | `rs7-shared/useLazyFetch` | Fetches on mount (or on demand) with `data`/`loaded`/`loading`/`error` state, re-fetching when `deps` change — see usage below |
-| `rs7-shared/MyButton` | Standard button — `cursor-pointer` default, `aria-disabled:cursor-not-allowed` on disabled |
-| `rs7-shared/MyInput` | Text input |
-| `rs7-shared/MyInputNumeric` | Numeric input — min/max (error-state styling on violation, or clamped to bounds on blur via `clampOnBlur`), decimals/integerOnly filtering, blur-formats to fixed decimal places (e.g. `47` → `47.00`), spin arrows hidden by default, no negative values |
-| `rs7-shared/MySelect` | Labelled select (label + select element) for pre-supplied options; optional search + blank option |
+| `rs7-shared/MyButton` | Standard button — `cursor-pointer` default; `disabled` fades it and shows the not-allowed cursor automatically |
+| `rs7-shared/MyInput` | Text input; `disabled` fades it and shows the not-allowed cursor automatically |
+| `rs7-shared/MyInputNumeric` | Numeric input — min/max (error-state styling on violation, or clamped to bounds on blur via `clampOnBlur`), decimals/integerOnly filtering, blur-formats to fixed decimal places (e.g. `47` → `47.00`), spin arrows hidden by default, no negative values; `disabled` fades it and shows the not-allowed cursor automatically |
+| `rs7-shared/MySelect` | Labelled select (label + select element) for pre-supplied options; optional search + blank option; `disabled` fades it and shows the not-allowed cursor automatically |
 | `rs7-shared/MySelectTable` | Labelled select whose options are always fetched from a DB table |
 | `rs7-shared/MySelectMulti` | Compact checkbox-dropdown multi-select for filter bars — collapsed trigger, opens on click |
 | `rs7-shared/MySelectRows` | Rows-per-page dropdown, for use alongside `MyPagination` |
-| `rs7-shared/MyTab` | Single tab button — `underline` or `pill` variant, active state controlled by the caller |
-| `rs7-shared/MyTextarea` | Textarea |
+| `rs7-shared/MyTab` | Single tab button — `underline` or `pill` variant, active state controlled by the caller; `disabled` fades it and shows the not-allowed cursor automatically |
+| `rs7-shared/MyTextarea` | Textarea; `disabled` fades it and shows the not-allowed cursor automatically |
 | `rs7-shared/MyCheckbox` | Multi-select checkbox group with search, sort, min/max |
-| `rs7-shared/MyToggle` | Toggle switch |
+| `rs7-shared/MyToggle` | Toggle switch; `disabled` fades it and shows the not-allowed cursor automatically |
 | `rs7-shared/MyConfirmDialog` | Confirmation modal |
 | `rs7-shared/MyPagination` | Pagination controls |
 | `rs7-shared/MyPaginationFooter` | `MySelectRows` + `MyPagination` combined in one row — preferred over placing them separately |
