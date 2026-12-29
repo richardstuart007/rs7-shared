@@ -7,7 +7,7 @@
 //      joins   — optional LEFT JOINs to append
 //      filters — optional WHERE filters (IN/NOT IN/ARRAY_OVERLAP expect an array
 //               value; LIKE/NOT LIKE lower-cases both sides for a case-insensitive
-//               substring match)
+//               substring match; IS NULL/IS NOT NULL ignore the value — pass '')
 //
 //    Returns:
 //      sqlQuery    — the built 'SELECT * FROM ...' string
@@ -21,6 +21,8 @@
 //  3) CHANGE HISTORY
 //    2026-09-28 — applyFetchSuffix/buildCountQuery moved to their own files;
 //                 re-exported here for existing consumers
+//    2026-12-29 — IS NULL/IS NOT NULL filters now work: no placeholder is added and
+//                 the value is ignored (previously built invalid SQL)
 //==============================================================================================
 
 import type { JoinParams, Filter } from '../../structures'
@@ -82,6 +84,10 @@ export function buildSqlQuery({
           .join(', ')
 
         return `${column} && ARRAY[${placeholders}]::text[]`
+      }
+
+      if (operator === 'IS NULL' || operator === 'IS NOT NULL') {
+        return `${column} ${operator}`
       }
 
       const adjustedColumn =
