@@ -17,6 +17,12 @@
 //
 //    Returns:
 //      a TableResult<number> — the total row count, or an error message
+//
+//  3) CHANGE HISTORY
+//    2026-12-29 — an empty IN list now matches no rows and an empty NOT IN list every
+//                 row (previously built invalid SQL)
+//    2026-12-29 — a filter value that is not an array where one is needed now returns
+//                 ok: false (previously thrown)
 //==============================================================================================
 
 import { cache_get, cache_set } from '../../cache/userCache_store'
@@ -48,16 +54,16 @@ export async function fetchTotalRows({
 }): Promise<TableResult<number>> {
   const functionName = 'fetchTotalRows'
 
-  const { sqlQuery, queryValues } = buildSqlQuery({ table, joins, filters })
-  const countSql = buildCountQuery(sqlQuery, distinctColumns)
-  const cacheKey = `ROWS::${buildSql_Readable(countSql, queryValues)}`
-
-  if (!skipCache) {
-    const cachedData = cache_get<number>(cacheKey, functionName, table, level, severity)
-    if (cachedData !== null) return { ok: true, data: cachedData, error: null }
-  }
-
   try {
+    const { sqlQuery, queryValues } = buildSqlQuery({ table, joins, filters })
+    const countSql = buildCountQuery(sqlQuery, distinctColumns)
+    const cacheKey = `ROWS::${buildSql_Readable(countSql, queryValues)}`
+
+    if (!skipCache) {
+      const cachedData = cache_get<number>(cacheKey, functionName, table, level, severity)
+      if (cachedData !== null) return { ok: true, data: cachedData, error: null }
+    }
+
     const totalRows = await table_fetch_rows_total({
       table,
       joins,

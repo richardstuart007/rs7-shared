@@ -1,4 +1,5 @@
 import { write_logging } from '../tableGeneric/write_logging'
+import { normalizeSql } from '../tableGeneric/normalizeSql'
 
 type CacheEntry<T> = {
   data: T
@@ -13,21 +14,6 @@ type CacheEntry<T> = {
 const globalForCache = globalThis as unknown as { _Cache: Map<string, CacheEntry<any>> }
 if (!globalForCache._Cache) globalForCache._Cache = new Map()
 const cache = globalForCache._Cache
-
-//----------------------------------------------------------------------------------
-//  normalizeSql - Remove extra whitespace from SQL for cleaner cache keys
-//
-//  Params:
-//    sql — the SQL string to normalize
-//
-//  Returns:
-//    sql with runs of whitespace collapsed to a single space, trimmed
-//----------------------------------------------------------------------------------
-function normalizeSql(sql: string): string {
-  return sql
-    .replace(/\s+/g, ' ') // Replace multiple whitespace characters with a single space
-    .trim() // Remove leading/trailing spaces
-}
 
 //----------------------------------------------------------------------------------
 //  extractTables - Extract all table names from FROM and JOIN clauses

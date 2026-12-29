@@ -12,12 +12,17 @@
 //    sqlHandler is a module-level singleton object whose `.query` method is installed
 //    once per warm instance by createDbQueryHandler — every caller of sql() across the
 //    app shares the same handler instance.
+//
+//  3) CHANGE HISTORY
+//    2026-12-29 — SQL is now sent to the database exactly as written; spaces are only
+//                 squeezed for the log (previously quoted text lost repeated spaces)
 //==============================================================================================
 
 import { Client } from 'pg'
 import { Pool } from '@neondatabase/serverless'
 import { write_logging } from './tableGeneric/write_logging'
 import { buildSql_Readable } from './tableGeneric/buildSql_Readable'
+import { normalizeSql } from './tableGeneric/normalizeSql'
 import { POSTGRES_URL_PREFIX } from '../constants'
 //
 // Placeholder for the `query` method
@@ -55,8 +60,8 @@ let handlerInitialized = false
 
 //----------------------------------------------------------------------------------
 //  createDbQueryHandler — installs sqlHandler.query (once per warm instance):
-//  strips redundant whitespace, resolves the target dbKey, logs the query trace
-//  (unless noLog), runs it against that database, and logs any failure
+//  resolves the target dbKey, logs the query trace (unless noLog), runs the query as
+//  written against that database, and logs any failure
 //----------------------------------------------------------------------------------
 function createDbQueryHandler(): void {
   if (handlerInitialized) return
@@ -74,9 +79,10 @@ function createDbQueryHandler(): void {
     severity = 'I'
   }: QueryOptions) => {
     //
-    // Remove redundant spaces
+    // Remove redundant spaces for the log only — the query itself is sent as written, since
+    // spaces matter inside quoted text
     //
-    query = query.replace(/\s+/g, ' ').trim()
+    const logQuery = normalizeSql(query)
     //
     //  Resolve which database this table is routed to before logging, so both the trace log
     //  and any failure log below already know it
@@ -85,7 +91,7 @@ function createDbQueryHandler(): void {
     //
     //  Logging
     //
-    if (!noLog) await log_query(functionName, query, params, caller, dbKey, table, level, isupdate, severity)
+    if (!noLog) await log_query(functionName, logQuery, params, caller, dbKey, table, level, isupdate, severity)
     //
     //  Run query against the resolved database
     //
@@ -105,9 +111,9 @@ function createDbQueryHandler(): void {
           lg_table: table,
           lg_level: level,
           lg_isupdate: isupdate,
-          lg_sql_raw: query,
+          lg_sql_raw: logQuery,
           lg_sql_params: params,
-          lg_sql_readable: buildSql_Readable(query, params)
+          lg_sql_readable: buildSql_Readable(logQuery, params)
         })
       }
       console.error(`[db.ts] Query failed (table=${table || 'n/a'}, dbKey=${dbKey || 'n/a'}): ${errorMessage}`)

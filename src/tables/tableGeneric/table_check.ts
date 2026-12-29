@@ -7,19 +7,26 @@
 //
 //    Parameters:
 //      tableColumnValuePairs — one or more {table, whereColumnValuePairs} checks, evaluated
-//                              in order (equality only)
+//                              in order; each condition's operator defaults to '='.
+//                              IN/NOT IN/ARRAY_OVERLAP expect an array value; IS NULL/
+//                              IS NOT NULL ignore the value
 //      caller                — logging caller identity
 //      level, severity       — logging level/severity; default 1/'I'
 //
 //    Returns:
 //      a TableResult<{found, message}> — found is true if any pair matched, with a
 //      description in message; on error, found is false and error carries the message
+//
+//  3) CHANGE HISTORY
+//    2026-12-29 — each condition's operator is now used (previously ignored, every condition
+//                 was checked as =)
 //==============================================================================================
 
 import { sql } from '../db'
 import { write_logging } from './write_logging'
 import { TableColumnValuePairs, TableResult } from '../structures'
 import { buildSql_Readable } from './buildSql_Readable'
+import { buildWhereClause } from './buildWhereClause'
 
 export async function table_check(
   tableColumnValuePairs: TableColumnValuePairs[],
@@ -39,15 +46,9 @@ export async function table_check(
     for (const { table, whereColumnValuePairs } of tableColumnValuePairs) {
       currentTable = table
       //
-      // Create WHERE clause with parameterized queries
+      // Create WHERE clause and its values
       //
-      const whereClause = whereColumnValuePairs
-        .map(({ column }, index) => `${column} = $${index + 1}`)
-        .join(' AND ')
-      //
-      // Gather values for the WHERE clause
-      //
-      const values = whereColumnValuePairs.map(({ value }) => value)
+      const { whereClause, values } = buildWhereClause(whereColumnValuePairs)
       //
       // Construct the SQL SELECT query
       //

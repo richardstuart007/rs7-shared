@@ -16,12 +16,13 @@
 //  3) CHANGE HISTORY
 //    2026-09-28 — split out of buildSqlQuery.ts (one-export-per-file cleanup); no
 //                 signature change
+//    2026-12-29 — a $ in a distinct column is now kept as written
 //==============================================================================================
 export function buildCountQuery(sqlQuery: string, distinctColumns: string[] = []): string {
   if (distinctColumns.length > 0) {
     return `SELECT COUNT(*) FROM (${sqlQuery.replace(
       'SELECT *',
-      `SELECT DISTINCT ON (${distinctColumns.join(', ')}) *`
+      () => `SELECT DISTINCT ON (${distinctColumns.join(', ')}) *`
     )}) AS distinct_records`
   }
   const result = sqlQuery.replace('SELECT *', 'SELECT COUNT(*)')

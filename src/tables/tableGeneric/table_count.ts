@@ -7,19 +7,25 @@
 //    Parameters:
 //      table                 — table name
 //      whereColumnValuePairs — optional WHERE conditions (column/value/operator triples;
-//                              operator defaults to '='); IN/NOT IN expects an array value
+//                              operator defaults to '='); IN/NOT IN/ARRAY_OVERLAP expect an array
+//                              value; IS NULL/IS NOT NULL ignore the value
 //      caller                — logging caller identity
 //      noLog                 — suppresses the query-level trace log; defaults to false
 //      level, severity       — logging level/severity; default 1/'I'
 //
 //    Returns:
 //      a TableResult<number> — the row count, or an error message
+//
+//  3) CHANGE HISTORY
+//    2026-12-29 — IS NULL/IS NOT NULL and ARRAY_OVERLAP now work (previously built invalid
+//                 SQL); an empty IN list matches no rows, an empty NOT IN list every row
 //==============================================================================================
 
 import { sql } from '../db'
 import { write_logging } from './write_logging'
 import { ColumnValuePair, TableResult } from '../structures'
 import { buildSql_Readable } from './buildSql_Readable'
+import { buildWhereClause } from './buildWhereClause'
 //
 // Props
 //
@@ -47,32 +53,10 @@ export async function table_count({
   let sqlQuery = `SELECT COUNT(*) FROM ${table}`
   let values: (string | number)[] = []
   try {
-    let paramIndex = 0 // Added to track parameter positions
     if (whereColumnValuePairs && whereColumnValuePairs.length > 0) {
-      const whereClause = whereColumnValuePairs
-        .map(({ column, value, operator = '=' }) => {
-          //
-          //  Changed destructuring to include operator with default
-          //
-          if (operator === 'IN' || operator === 'NOT IN') {
-            //
-            //  Added multi-value handling
-            //
-            if (!Array.isArray(value)) {
-              throw new Error(`Value for ${operator} must be an array`)
-            }
-            const placeholders = value.map(() => `$${++paramIndex}`).join(', ')
-            values.push(...value)
-            return `${column} ${operator} (${placeholders})`
-          }
-          //
-          //  Changed from index-based to paramIndex-based
-          //
-          values.push(value as string | number)
-          return `${column} ${operator} $${++paramIndex}` // Changed to use operator and paramIndex
-        })
-        .join(' AND ')
-      sqlQuery += ` WHERE ${whereClause}`
+      const where = buildWhereClause(whereColumnValuePairs)
+      values = where.values
+      sqlQuery += ` WHERE ${where.whereClause}`
     }
     //
     // Execute the query

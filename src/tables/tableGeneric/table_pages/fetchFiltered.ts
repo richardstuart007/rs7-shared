@@ -16,6 +16,12 @@
 //
 //    Returns:
 //      a TableResult<any[]> — the matching rows for this page, or an error message
+//
+//  3) CHANGE HISTORY
+//    2026-12-29 — an empty IN list now matches no rows and an empty NOT IN list every
+//                 row (previously built invalid SQL)
+//    2026-12-29 — a filter value that is not an array where one is needed now returns
+//                 ok: false (previously thrown)
 //==============================================================================================
 
 import { cache_get, cache_set } from '../../cache/userCache_store'
@@ -53,20 +59,20 @@ export async function fetchFiltered({
 }): Promise<TableResult<any[]>> {
   const functionName = 'fetchFiltered'
 
-  const { sqlQuery, queryValues } = buildSqlQuery({ table, joins, filters })
-  const { finalQuery: cacheKeySql, queryValues: cacheKeyValues } = applyFetchSuffix(
-    sqlQuery,
-    queryValues,
-    { distinctColumns, orderBy, limit, offset }
-  )
-  const cacheKey = buildSql_Readable(cacheKeySql, cacheKeyValues)
-
-  if (!skipCache) {
-    const cachedData = cache_get<any>(cacheKey, functionName, table, level, severity)
-    if (cachedData) return { ok: true, data: cachedData, error: null }
-  }
-
   try {
+    const { sqlQuery, queryValues } = buildSqlQuery({ table, joins, filters })
+    const { finalQuery: cacheKeySql, queryValues: cacheKeyValues } = applyFetchSuffix(
+      sqlQuery,
+      queryValues,
+      { distinctColumns, orderBy, limit, offset }
+    )
+    const cacheKey = buildSql_Readable(cacheKeySql, cacheKeyValues)
+
+    if (!skipCache) {
+      const cachedData = cache_get<any>(cacheKey, functionName, table, level, severity)
+      if (cachedData) return { ok: true, data: cachedData, error: null }
+    }
+
     const data = await table_fetch_pages_filtered({
       table,
       joins,

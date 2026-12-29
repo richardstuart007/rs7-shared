@@ -6,7 +6,8 @@
 //    Parameters:
 //      table                 — table name
 //      whereColumnValuePairs — optional WHERE conditions (column/value/operator triples;
-//                              operator defaults to '='); IN/NOT IN expects an array value
+//                              operator defaults to '='); IN/NOT IN/ARRAY_OVERLAP expect an array
+//                              value; IS NULL/IS NOT NULL ignore the value
 //      orderBy               — optional ORDER BY clause
 //      distinct              — adds SELECT DISTINCT; defaults to false
 //      columns               — columns to select; defaults to '*'
@@ -15,9 +16,15 @@
 //    Returns:
 //      sqlQuery — the parameterized SQL string
 //      values   — the values for each placeholder, in order
+//
+//  3) CHANGE HISTORY
+//    2026-12-29 — ARRAY_OVERLAP now works (previously built invalid SQL); an empty IN list
+//                 matches no rows, an empty NOT IN list every row
+//    2026-12-29 — limit: 0 now returns no rows (previously ignored, returning every row)
 //==============================================================================================
 
 import { ColumnValuePair } from '../structures'
+import { buildWhereClause } from './buildWhereClause'
 
 export function buildSql_Placeholders({
   table,
@@ -37,30 +44,17 @@ export function buildSql_Placeholders({
   const selectedColumns = columns?.join(', ') || '*'
   let sqlQuery = `SELECT ${distinct ? 'DISTINCT ' : ''}${selectedColumns} FROM ${table}`
   const values: (string | number)[] = []
-  let paramIndex = 0
 
   if (whereColumnValuePairs && whereColumnValuePairs.length > 0) {
-    const conditions = whereColumnValuePairs.map(({ column, value, operator = '=' }) => {
-      if (operator === 'IN' || operator === 'NOT IN') {
-        if (!Array.isArray(value)) throw new Error(`Value for ${operator} must be an array`)
-        const placeholders = value.map(() => `$${++paramIndex}`).join(', ')
-        values.push(...value)
-        return `${column} ${operator} (${placeholders})`
-      }
-      if (operator === 'IS NULL' || operator === 'IS NOT NULL') {
-        return `${column} ${operator}`
-      }
-      values.push(value as string | number)
-      return `${column} ${operator} $${++paramIndex}`
-    })
-    const whereClause = conditions.join(' AND ')
+    const { whereClause, values: whereValues } = buildWhereClause(whereColumnValuePairs)
+    values.push(...whereValues)
     sqlQuery += ` WHERE ${whereClause}`
   }
 
   if (orderBy) sqlQuery += ` ORDER BY ${orderBy}`
-  if (limit) {
+  if (limit !== undefined) {
     values.push(limit)
-    sqlQuery += ` LIMIT $${++paramIndex}`
+    sqlQuery += ` LIMIT $${values.length}`
   }
 
   return { sqlQuery, values }

@@ -114,16 +114,12 @@ export async function write_logging({
       lg_sql_readable ?? null
     ]
     //
-    // Remove redundant spaces
-    //
-    const sqlQuery = sqlQueryStatement.replace(/\s+/g, ' ').trim()
-    //
     //  Execute the sql
     //
     const db = await sql()
     await db.query({
       caller: lg_caller,
-      query: sqlQuery,
+      query: sqlQueryStatement,
       params: queryValues,
       functionName: functionName
     })

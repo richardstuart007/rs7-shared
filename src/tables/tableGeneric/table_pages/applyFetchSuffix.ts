@@ -22,6 +22,7 @@
 //  3) CHANGE HISTORY
 //    2026-09-28 — split out of buildSqlQuery.ts (one-export-per-file cleanup); no
 //                 signature change
+//    2026-12-29 — a $ in a distinct column is now kept as written
 //==============================================================================================
 export function applyFetchSuffix(
   sqlQuery: string,
@@ -43,7 +44,7 @@ export function applyFetchSuffix(
   if (distinctColumns.length > 0) {
     finalQuery = finalQuery.replace(
       'SELECT *',
-      `SELECT DISTINCT ON (${distinctColumns.join(', ')}) *`
+      () => `SELECT DISTINCT ON (${distinctColumns.join(', ')}) *`
     )
   }
   if (orderBy) finalQuery += ` ORDER BY ${orderBy}`

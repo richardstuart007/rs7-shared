@@ -23,6 +23,8 @@
 //                 re-exported here for existing consumers
 //    2026-12-29 — IS NULL/IS NOT NULL filters now work: no placeholder is added and
 //                 the value is ignored (previously built invalid SQL)
+//    2026-12-29 — an empty IN list now matches no rows and an empty NOT IN list every
+//                 row (previously built invalid SQL)
 //==============================================================================================
 
 import type { JoinParams, Filter } from '../../structures'
@@ -53,6 +55,13 @@ export function buildSqlQuery({
       if (operator === 'IN' || operator === 'NOT IN') {
         if (!Array.isArray(value)) {
           throw new Error(`Value for operator ${operator} must be an array.`)
+        }
+        //
+        //  Empty list: "IN ()" is invalid SQL, so use its logical result
+        //
+        if (value.length === 0) {
+          const emptyListCondition = operator === 'IN' ? 'FALSE' : 'TRUE'
+          return emptyListCondition
         }
 
         const placeholders = value

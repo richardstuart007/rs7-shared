@@ -8,7 +8,8 @@
 //    Parameters:
 //      table                 — table name
 //      whereColumnValuePairs — WHERE conditions (column/value/operator triples; operator
-//                              defaults to '='); IN/NOT IN expects an array value;
+//                              defaults to '='); IN/NOT IN/ARRAY_OVERLAP expect an array
+//                              value; IS NULL/IS NOT NULL ignore the value;
 //                              omitted/empty deletes every row
 //      returning             — adds RETURNING * and returns the deleted rows; defaults to
 //                              false
@@ -19,6 +20,15 @@
 //
 //    Returns:
 //      a TableResult<any[]> — the deleted rows if returning, else [], or an error message
+//
+//  2) NOTES
+//    NOT IN with an empty list is refused (ok: false, nothing deleted). It logically
+//    matches every row, so an accidentally empty list would empty the table.
+//
+//  3) CHANGE HISTORY
+//    2026-12-29 — IS NULL/IS NOT NULL and ARRAY_OVERLAP now work (previously built invalid
+//                 SQL); an empty IN list deletes nothing, and an empty NOT IN list is
+//                 refused with a clear message
 //==============================================================================================
 
 import { sql } from '../db'
@@ -26,6 +36,7 @@ import { write_logging } from './write_logging'
 import { ColumnValuePair, TableResult } from '../structures'
 import { cache_clearTable } from '../cache/userCache_store'
 import { buildSql_Readable } from './buildSql_Readable'
+import { buildWhereClause } from './buildWhereClause'
 //
 // Props
 //
@@ -52,6 +63,25 @@ export async function table_delete({
 }: Props): Promise<TableResult<any[]>> {
   const functionName = 'table_delete'
   //
+  //  Refuse NOT IN with an empty list — it would match every row
+  //
+  const hasEmptyNotIn = whereColumnValuePairs.some(
+    ({ value, operator }) => operator === 'NOT IN' && Array.isArray(value) && value.length === 0
+  )
+  if (hasEmptyNotIn) {
+    const refusedMessage = `Table(${table}) DELETE refused: NOT IN with an empty list would match every row`
+    write_logging({
+      lg_caller: caller,
+      lg_functionname: functionName,
+      lg_msg: refusedMessage,
+      lg_severity: 'E',
+      lg_table: table,
+      lg_level: level,
+      lg_isupdate: true
+    })
+    return { ok: false, data: [], error: refusedMessage }
+  }
+  //
   // Construct the SQL DELETE query
   //
   let sqlQueryStatement = `DELETE FROM ${table}`
@@ -60,28 +90,10 @@ export async function table_delete({
     //
     // WHERE clause
     //
-    let paramIndex = 0 // Added to track parameter positions
     if (whereColumnValuePairs.length > 0) {
-      const conditions = whereColumnValuePairs.map(({ column, value, operator = '=' }) => {
-        //
-        //  Changed destructuring
-        //
-        if (operator === 'IN' || operator === 'NOT IN') {
-          //
-          //  Added multi-value handling
-          //
-          if (!Array.isArray(value)) {
-            throw new Error(`Value for ${operator} must be an array`)
-          }
-          const placeholders = value.map(() => `$${++paramIndex}`).join(', ')
-          values.push(...value)
-          return `${column} ${operator} (${placeholders})`
-        }
-        values.push(value as string | number) // Changed from separate mapping
-        return `${column} ${operator} $${++paramIndex}` // Changed to use operator and paramIndex
-      })
-      const whereClause = conditions.join(' AND ')
-      sqlQueryStatement += ` WHERE ${whereClause}`
+      const where = buildWhereClause(whereColumnValuePairs)
+      values = where.values
+      sqlQueryStatement += ` WHERE ${where.whereClause}`
     }
     //
     // RETURNING clause

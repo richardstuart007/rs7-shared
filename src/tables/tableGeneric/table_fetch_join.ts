@@ -9,7 +9,8 @@
 //      table                 — table name
 //      joins                 — LEFT JOINs to add, injected right after FROM table
 //      whereColumnValuePairs — optional WHERE conditions (column/value/operator triples;
-//                              operator defaults to '='); IN/NOT IN expects an array value
+//                              operator defaults to '='); IN/NOT IN/ARRAY_OVERLAP expect an array
+//                              value; IS NULL/IS NOT NULL ignore the value
 //      orderBy               — optional ORDER BY clause
 //      distinct              — adds SELECT DISTINCT; defaults to false
 //      columns               — columns to select; defaults to '*'
@@ -21,6 +22,14 @@
 //
 //    Returns:
 //      a TableResult<any[]> — the matching rows, or an error message
+//
+//  3) CHANGE HISTORY
+//    2026-12-29 — ARRAY_OVERLAP now works (previously built invalid SQL); an empty IN list
+//                 matches no rows, an empty NOT IN list every row
+//    2026-12-29 — a filter value that is not an array where one is needed now returns
+//                 ok: false (previously thrown)
+//    2026-12-29 — limit: 0 now returns no rows (previously ignored, returning every row)
+//    2026-12-29 — a $ in a join condition is now kept as written
 //==============================================================================================
 
 import { sql } from '../db'
@@ -65,31 +74,31 @@ export async function table_fetch_join({
   level = 1,
   severity = 'I'
 }: table_fetch_join_Props): Promise<TableResult<any[]>> {
-  //
-  //  Build the SQL with placeholders
-  //
-  const { sqlQuery: sqlWithPlaceholders, values } = buildSql_Placeholders({
-    table,
-    whereColumnValuePairs,
-    orderBy,
-    distinct,
-    columns,
-    limit
-  })
-  //
-  // Inject JOIN clauses after FROM ${table}
-  //
-  const sqlWithJoins = injectJoins(sqlWithPlaceholders, table, joins)
-  //
-  // Build readable SQL for cache key
-  //
-  const readableSql = buildSql_Readable(sqlWithJoins, values)
-  if (!skipCache) {
-    const cachedData = cache_get<any>(readableSql, functionName, table, level, severity)
-    if (cachedData) return { ok: true, data: cachedData, error: null }
-  }
-
   try {
+    //
+    //  Build the SQL with placeholders
+    //
+    const { sqlQuery: sqlWithPlaceholders, values } = buildSql_Placeholders({
+      table,
+      whereColumnValuePairs,
+      orderBy,
+      distinct,
+      columns,
+      limit
+    })
+    //
+    // Inject JOIN clauses after FROM ${table}
+    //
+    const sqlWithJoins = injectJoins(sqlWithPlaceholders, table, joins)
+    //
+    // Build readable SQL for cache key
+    //
+    const readableSql = buildSql_Readable(sqlWithJoins, values)
+    if (!skipCache) {
+      const cachedData = cache_get<any>(readableSql, functionName, table, level, severity)
+      if (cachedData) return { ok: true, data: cachedData, error: null }
+    }
+
     const data = await table_fetch_join_query({
       caller,
       table,
@@ -130,7 +139,7 @@ export async function table_fetch_join({
 function injectJoins(sqlQuery: string, table: string, joins: JoinParams[]): string {
   if (joins.length === 0) return sqlQuery
   const joinSql = joins.map(({ table: jt, on }) => `LEFT JOIN ${jt} ON ${on}`).join(' ')
-  const result = sqlQuery.replace(`FROM ${table}`, `FROM ${table} ${joinSql}`)
+  const result = sqlQuery.replace(`FROM ${table}`, () => `FROM ${table} ${joinSql}`)
   return result
 }
 

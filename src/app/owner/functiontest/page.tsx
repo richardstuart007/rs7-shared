@@ -8,6 +8,11 @@
 //
 //    Parameters:
 //      none
+//
+//  3) CHANGE HISTORY
+//    2026-12-29 — added WHERE operator checks (IS NULL/IS NOT NULL, ARRAY_OVERLAP, empty lists)
+//    2026-12-29 — added cache key and limit: 0 checks
+//    2026-12-29 — added checks that table_query sends its SQL as written
 //==============================================================================================
 
 import { useState } from 'react'
@@ -29,6 +34,7 @@ import { table_copy_data } from '../../../tables/tableGeneric/table_copy_data'
 import { fetchFiltered } from '../../../tables/tableGeneric/table_pages/fetchFiltered'
 import { fetchTotalPages } from '../../../tables/tableGeneric/table_pages/fetchTotalPages'
 import { fetchTotalRows } from '../../../tables/tableGeneric/table_pages/fetchTotalRows'
+import type { ColumnValuePair } from '../../../tables/structures'
 import { MyButton } from '../../../components/MyButton'
 
 const SOURCE_TABLE = 'xrtg_routing'
@@ -158,6 +164,16 @@ export default function FunctionTestPage() {
       record(list, 'table_query (failure)', false, await table_query({ caller: functionName, query: `SELECT * FROM ${BOGUS_TABLE}`, table: BOGUS_TABLE }))
 
       //
+      //  table_query — spaces in quoted text must reach the database
+      //
+      const quotedSpaces = await table_query({
+        caller: functionName,
+        query: `SELECT 1 AS one WHERE length('a  b') = 4`,
+        skipCache: true
+      })
+      record(list, 'table_query keeps quoted spaces', true, checkRows(quotedSpaces, quotedSpaces.data.length, 1))
+
+      //
       //  table_update / table_upsert / table_delete — need the inserted row's id
       //
       if (insertedId) {
@@ -199,6 +215,8 @@ export default function FunctionTestPage() {
       record(list, 'table_upsert (failure)', false, upsertFail)
 
       if (insertedId) {
+        await runWhereTests(list, insertedId)
+        await runCacheTests(list)
         const deleteOk = await table_delete({
           caller: functionName,
           table: SCRATCH_TABLE,
@@ -274,6 +292,148 @@ export default function FunctionTestPage() {
 
     setResults(list)
     setRunning(false)
+  }
+
+  //----------------------------------------------------------------------------------------------
+  //  runWhereTests — checks the WHERE operators against the scratch table while it holds exactly
+  //  one row, comparing the data returned and not only ok
+  //
+  //  Params:
+  //    list     — the results array to push onto
+  //    rtgid    — the id of the scratch table's only row
+  //----------------------------------------------------------------------------------------------
+  async function runWhereTests(list: TestOutcome[], rtgid: number) {
+    const base = { caller: functionName, table: SCRATCH_TABLE }
+    const isNull: ColumnValuePair = { column: 'rtg_rtgid', value: null, operator: 'IS NULL' }
+    const isNotNull: ColumnValuePair = { column: 'rtg_rtgid', value: null, operator: 'IS NOT NULL' }
+    const equalsId: ColumnValuePair = { column: 'rtg_rtgid', value: rtgid }
+    const inEmpty: ColumnValuePair = { column: 'rtg_rtgid', value: [], operator: 'IN' }
+    const notInEmpty: ColumnValuePair = { column: 'rtg_rtgid', value: [], operator: 'NOT IN' }
+    const overlap: ColumnValuePair = {
+      column: 'ARRAY[rtg_table]::text[]',
+      value: ['func-test-write'],
+      operator: 'ARRAY_OVERLAP'
+    }
+    const overlapNotArray: ColumnValuePair = { ...overlap, value: 'func-test-write' }
+    //
+    //  table_count — each condition set with the number of rows it should match
+    //
+    const countCases: { name: string; where: ColumnValuePair[]; expected: number }[] = [
+      { name: 'IS NULL', where: [isNull], expected: 0 },
+      { name: 'IS NOT NULL', where: [isNotNull], expected: 1 },
+      { name: 'IS NOT NULL then =', where: [isNotNull, equalsId], expected: 1 },
+      { name: 'ARRAY_OVERLAP', where: [overlap], expected: 1 },
+      { name: 'IN empty list', where: [inEmpty], expected: 0 },
+      { name: 'NOT IN empty list', where: [notInEmpty], expected: 1 }
+    ]
+    for (const { name, where, expected } of countCases) {
+      const countResult = await table_count({ ...base, whereColumnValuePairs: where })
+      record(list, `table_count ${name}`, true, checkRows(countResult, countResult.data, expected))
+      const fetchResult = await table_fetch({ ...base, whereColumnValuePairs: where, skipCache: true })
+      record(list, `table_fetch ${name}`, true, checkRows(fetchResult, fetchResult.data.length, expected))
+      const checkResult = await table_check([{ table: SCRATCH_TABLE, whereColumnValuePairs: where }], functionName)
+      record(list, `table_check ${name}`, true, checkRows(checkResult, Number(checkResult.data.found), expected))
+    }
+    //
+    //  Paged functions with empty lists
+    //
+    const pagedIn = await fetchTotalRows({
+      ...base,
+      filters: [{ column: 'rtg_rtgid', value: [], operator: 'IN' }],
+      skipCache: true
+    })
+    record(list, 'fetchTotalRows IN empty list', true, checkRows(pagedIn, pagedIn.data, 0))
+    const pagedNotIn = await fetchTotalRows({
+      ...base,
+      filters: [{ column: 'rtg_rtgid', value: [], operator: 'NOT IN' }],
+      skipCache: true
+    })
+    record(list, 'fetchTotalRows NOT IN empty list', true, checkRows(pagedNotIn, pagedNotIn.data, 1))
+    //
+    //  A bad value must come back as ok: false, not be thrown
+    //
+    record(
+      list,
+      'table_fetch ARRAY_OVERLAP not an array (failure)',
+      false,
+      await table_fetch({ ...base, whereColumnValuePairs: [overlapNotArray], skipCache: true })
+    )
+    //
+    //  table_delete — neither call may remove the row
+    //
+    const deleteNull = await table_delete({ ...base, whereColumnValuePairs: [isNull], returning: true })
+    record(list, 'table_delete IS NULL', true, checkRows(deleteNull, deleteNull.data.length, 0))
+    const deleteNotIn = await table_delete({ ...base, whereColumnValuePairs: [notInEmpty] })
+    record(list, 'table_delete NOT IN empty list (refused)', false, deleteNotIn)
+    const remaining = await table_count(base)
+    record(list, 'table_delete left the row in place', true, checkRows(remaining, remaining.data, 1))
+  }
+
+  //----------------------------------------------------------------------------------------------
+  //  runCacheTests — checks that calls differing only in page size, a $ or a space do not share a
+  //  cache entry, and that limit: 0 returns no rows. Adds a second scratch row, then removes it
+  //
+  //  Params:
+  //    list — the results array to push onto
+  //----------------------------------------------------------------------------------------------
+  async function runCacheTests(list: TestOutcome[]) {
+    const base = { caller: functionName, table: SCRATCH_TABLE }
+    const secondRow = await table_write({
+      ...base,
+      columnValuePairs: [
+        { column: 'rtg_table', value: 'func-test-$$  x' },
+        { column: 'rtg_dbkey', value: 'func-test' }
+      ]
+    })
+    record(list, 'table_write second row', true, secondRow)
+    if (!secondRow.ok) return
+    //
+    //  Caching stays on for these calls — sharing a cache entry is what is being tested
+    //
+    const pagesOf1 = await fetchTotalPages({ ...base, items_per_page: 1 })
+    record(list, 'fetchTotalPages page size 1', true, checkRows(pagesOf1, pagesOf1.data, 2))
+    const pagesOf2 = await fetchTotalPages({ ...base, items_per_page: 2 })
+    record(list, 'fetchTotalPages page size 2', true, checkRows(pagesOf2, pagesOf2.data, 1))
+
+    const valueCases: { name: string; value: string; expected: number }[] = [
+      { name: 'exact value', value: 'func-test-$$  x', expected: 1 },
+      { name: 'one $ fewer', value: 'func-test-$  x', expected: 0 },
+      { name: 'one space fewer', value: 'func-test-$$ x', expected: 0 }
+    ]
+    for (const { name, value, expected } of valueCases) {
+      const fetchResult = await table_fetch({ ...base, whereColumnValuePairs: [{ column: 'rtg_table', value }] })
+      record(list, `table_fetch cache ${name}`, true, checkRows(fetchResult, fetchResult.data.length, expected))
+    }
+
+    const limitZero = await table_fetch({ ...base, limit: 0 })
+    record(list, 'table_fetch limit 0', true, checkRows(limitZero, limitZero.data.length, 0))
+
+    const cleanup = await table_delete({
+      ...base,
+      whereColumnValuePairs: [{ column: 'rtg_rtgid', value: secondRow.data[0].rtg_rtgid }],
+      returning: true
+    })
+    record(list, 'table_delete second row', true, checkRows(cleanup, cleanup.data.length, 1))
+  }
+
+  //----------------------------------------------------------------------------------------------
+  //  checkRows — turns a successful result with the wrong number of rows into a failure
+  //
+  //  Params:
+  //    result   — the TableResult returned by the call under test
+  //    actual   — the number of rows it reported
+  //    expected — the number of rows it should report
+  //
+  //  Returns:
+  //    the ok/error pair to pass to record
+  //----------------------------------------------------------------------------------------------
+  function checkRows(
+    result: { ok: boolean; error: string | null },
+    actual: number,
+    expected: number
+  ): { ok: boolean; error: string | null } {
+    if (!result.ok || actual === expected) return result
+    return { ok: false, error: `Expected ${expected} row(s), got ${actual}` }
   }
 
   //----------------------------------------------------------------------------------------------

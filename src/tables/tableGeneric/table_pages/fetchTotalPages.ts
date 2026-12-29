@@ -16,6 +16,14 @@
 //
 //    Returns:
 //      a TableResult<number> — the total page count, or an error message
+//
+//  3) CHANGE HISTORY
+//    2026-12-29 — an empty IN list now matches no rows and an empty NOT IN list every
+//                 row (previously built invalid SQL)
+//    2026-12-29 — a filter value that is not an array where one is needed now returns
+//                 ok: false (previously thrown)
+//    2026-12-29 — the cache key now includes items_per_page (previously a different page
+//                 size returned the page count cached for the first one)
 //==============================================================================================
 
 import { cache_get, cache_set } from '../../cache/userCache_store'
@@ -50,16 +58,16 @@ export async function fetchTotalPages({
 }): Promise<TableResult<number>> {
   const functionName = 'fetchTotalPages'
 
-  const { sqlQuery, queryValues } = buildSqlQuery({ table, joins, filters })
-  const countSql = buildCountQuery(sqlQuery, distinctColumns)
-  const cacheKey = buildSql_Readable(countSql, queryValues)
-
-  if (!skipCache) {
-    const cachedData = cache_get<number>(cacheKey, functionName, table, level, severity)
-    if (cachedData !== null) return { ok: true, data: cachedData, error: null }
-  }
-
   try {
+    const { sqlQuery, queryValues } = buildSqlQuery({ table, joins, filters })
+    const countSql = buildCountQuery(sqlQuery, distinctColumns)
+    const cacheKey = `PAGES::${items_per_page}::${buildSql_Readable(countSql, queryValues)}`
+
+    if (!skipCache) {
+      const cachedData = cache_get<number>(cacheKey, functionName, table, level, severity)
+      if (cachedData !== null) return { ok: true, data: cachedData, error: null }
+    }
+
     const totalPages = await table_fetch_pages_total({
       table,
       joins,
