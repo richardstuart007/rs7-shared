@@ -261,6 +261,7 @@ All are React client components. Import individually.
 | `rs7-shared/MyBackHomeNav` | Home link, plus a Back link when `backPath` differs from `homePath` — see usage below |
 | `rs7-shared/useBackNav` | `saveBackNav`/`useBackNav` pair for remembering the exact path (incl. query string) to return to after navigating into a detail page — see usage below |
 | `rs7-shared/useTabQueryState` | Syncs a tabbed component's active tab to a URL query param (built on `nuqs`) — see usage below |
+| `rs7-shared/NuqsAdapter` | nuqs's App Router adapter, re-exported — wrap the root layout in it once per project; required by `useTabQueryState` |
 | `rs7-shared/useLazyFetch` | Fetches on mount (or on demand) with `data`/`loaded`/`loading`/`error` state, re-fetching when `deps` change — see usage below |
 | `rs7-shared/MyButton` | Standard button — `cursor-pointer` default; `disabled` fades it and shows the not-allowed cursor automatically |
 | `rs7-shared/MyInput` | Text input; `disabled` fades it and shows the not-allowed cursor automatically |
@@ -334,12 +335,12 @@ round-trips through reload, back/forward, and `saveBackNav`/`useBackNav` with no
 Built on [`nuqs`](https://nuqs.dev), which handles the shallow update (no full navigation or scroll
 jump), history mode, and encoding.
 
-**One-time setup required per project** — wrap the root layout in `NuqsAdapter` (from `nuqs`
-itself, not `rs7-shared` — this is nuqs's own required App Router adapter):
+**One-time setup required per project** — wrap the root layout in `NuqsAdapter` (nuqs's own
+required App Router adapter, re-exported by `rs7-shared`):
 
 ```tsx
 // src/app/layout.tsx
-import { NuqsAdapter } from 'nuqs/adapters/next/app'
+import { NuqsAdapter } from 'rs7-shared/NuqsAdapter'
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
