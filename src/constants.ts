@@ -53,6 +53,18 @@ export const MyCheckbox_itemDftClass      = 'flex items-center space-x-2 py-1'
 export const MyCheckbox_checkboxDftClass  = 'h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500'
 
 //
+//  MyColumnPicker — highlightDftClass is also for consuming apps, to put the same colour behind a
+//  filter that is set. Its colour matches rs7-shared-native's picker (#BFDBFE)
+//
+export const MyColumnPicker_dftClass          = 'whitespace-nowrap'
+export const MyColumnPicker_popupDftClass     = 'max-w-xs'
+export const MyColumnPicker_showAllDftClass   = 'mb-2'
+export const MyColumnPicker_rowDftClass       = 'flex items-center gap-2 px-2 py-1 rounded-md'
+export const MyColumnPicker_labelDftClass     = 'flex-1 text-xs text-gray-900 cursor-pointer'
+export const MyColumnPicker_filterOnDftClass  = 'text-xs text-gray-700 whitespace-nowrap'
+export const MyColumnPicker_highlightDftClass = 'bg-[#BFDBFE]'
+
+//
 //  MyConfirmDialog
 //
 export const MyConfirmDialog_iconContainerDftClass = 'bg-red-100 text-red-600 rounded-full p-4 inline-block'

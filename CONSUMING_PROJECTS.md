@@ -274,6 +274,8 @@ All are React client components. Import individually.
 | `rs7-shared/MyTextarea` | Textarea; `disabled` fades it and shows the not-allowed cursor automatically |
 | `rs7-shared/MyCheckbox` | Multi-select checkbox group with search, sort, min/max |
 | `rs7-shared/MyToggle` | Toggle switch; `disabled` fades it and shows the not-allowed cursor automatically |
+| `rs7-shared/MyColumnPicker` | "Columns" button and popup for choosing which columns a table shows — see usage below |
+| `rs7-shared/useHiddenColumns` | Remembers one table's hidden columns in localStorage, for `MyColumnPicker` — see usage below |
 | `rs7-shared/MyConfirmDialog` | Confirmation modal |
 | `rs7-shared/MyPagination` | Pagination controls |
 | `rs7-shared/MyPaginationFooter` | `MySelectRows` + `MyPagination` combined in one row — preferred over placing them separately |
@@ -402,6 +404,87 @@ a tab or panel that only fetches once opened, or a "Refresh" button). The hook's
 (`src/components/useLazyFetch.ts`) documents the full `Params:`/`Returns:` shape, including its
 stale-request-discard and error-handling behavior.
 
+### MyColumnPicker + useHiddenColumns — letting the user choose a table's columns
+
+`MyColumnPicker` is the button and popup; `useHiddenColumns` remembers the choice in this browser.
+The table stays in the app, which leaves out the hidden columns itself.
+
+**The table must be drawn from a column list.** If its headings and cells are written out one by
+one, change that first. Then filter the list once and use the result for the headings, the filter
+row, the body cells and any `colSpan`, so they stay lined up:
+
+```tsx
+import { useState } from 'react'
+import { MyColumnPicker } from 'rs7-shared/MyColumnPicker'
+import { useHiddenColumns } from 'rs7-shared/useHiddenColumns'
+import { MyInput } from 'rs7-shared/MyInput'
+import { MyColumnPicker_highlightDftClass, SessionStorageKeyPrefix } from 'rs7-shared/constants'
+
+//
+//  In the project's constants file: rs7_br_columns_players
+//
+const PLAYERS_COLUMNS_KEY = `${SessionStorageKeyPrefix}br_columns_players`
+
+const PLAYER_COLUMNS = [
+  { key: 'pl_name', label: 'Name' },
+  { key: 'pl_club', label: 'Club' },
+] as const
+
+type Player = { pl_plid: number; pl_name: string; pl_club: string }
+
+export function PlayersTable({ players }: { players: Player[] }) {
+  const [filters, setFilters] = useState({ pl_name: '', pl_club: '' })
+  const { hiddenKeys, setHiddenKeys, loaded } = useHiddenColumns(PLAYERS_COLUMNS_KEY)
+
+  const pickerColumns = PLAYER_COLUMNS.map(c => ({ ...c, isFiltering: filters[c.key] !== '' }))
+  const visibleColumns = PLAYER_COLUMNS.filter(c => !hiddenKeys.includes(c.key))
+
+  //
+  //  Wait for the saved choice, so hidden columns don't show and then disappear
+  //
+  if (!loaded) return null
+
+  return (
+    <>
+      <MyColumnPicker columns={pickerColumns} hiddenKeys={hiddenKeys} onChange={setHiddenKeys} />
+      <table>
+        <thead>
+          <tr>
+            {visibleColumns.map(c => (
+              <th key={c.key}>
+                <MyInput
+                  value={filters[c.key]}
+                  onChange={e => setFilters(f => ({ ...f, [c.key]: e.target.value }))}
+                  overrideClass={filters[c.key] !== '' ? MyColumnPicker_highlightDftClass : ''}
+                />
+              </th>
+            ))}
+          </tr>
+          <tr>{visibleColumns.map(c => <th key={c.key}>{c.label}</th>)}</tr>
+        </thead>
+        <tbody>
+          {players.map(player => (
+            <tr key={player.pl_plid}>
+              {visibleColumns.map(c => <td key={c.key}>{player[c.key]}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  )
+}
+```
+
+- **One key per table**, even when two tables share a component: pass the key in as a prop.
+- **Hiding is display only.** Keep hidden columns in the SQL: a hidden column's filter stays on, and
+  sorting still works. The button says so, e.g. "Columns · 1 hidden filter on".
+- **`MyColumnPicker_highlightDftClass`** is the pale blue the popup puts behind a column whose
+  filter is on. Use it behind a set filter in the table too, so both match.
+- **Render it outside the table and outside any `<form>`.** Every column can be hidden, and the
+  popup's close button would submit a form.
+- **Not `MySelectMulti`.** Its `untickFromAll` mode suits a short "what to show" list, but always
+  keeps at least one item ticked and can't show which columns have a filter on.
+
 Every component's default Tailwind classes live centrally in `rs7-shared/constants` (named
 `ComponentName_constantName`, e.g. `MyButton_dftClass`) rather than in the component's own module —
 this is where the actual default styling is defined and reviewable, even though it's referenced
@@ -438,6 +521,7 @@ prop list, a second header with that detail. Import each by name, e.g.
 | `MyTab` | Single tab button (`underline`/`pill` variant); active state and click handling owned by the caller |
 | `MyBox` | Bordered container box, optionally collapsible; `storageKey` (an `rs7_`-prefixed key) remembers open/closed in localStorage |
 | `MyToggle` | Toggle switch |
+| `MyColumnPicker` | Button and popup for choosing which columns a table shows; holds no choice of its own, pair it with `useHiddenColumns` |
 | `MySelectTable` | Labelled select whose options are always fetched from a DB table |
 | `MyCheckbox` | Always-expanded multi-select checkbox group with search/sort/min-max — for dedicated form space; use `MySelectMulti` instead for a collapsed filter-bar control |
 | `MyPopup` | Modal overlay panel with close button |

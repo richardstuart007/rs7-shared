@@ -32,6 +32,8 @@ import MySelectRows from '../components/MySelectRows'
 import MyPaginationFooter from '../components/MyPaginationFooter'
 import { MyBackHomeNav } from '../components/MyBackHomeNav'
 import MyBox from '../components/MyBox'
+import { MyColumnPicker } from '../components/MyColumnPicker'
+import { useHiddenColumns } from '../components/useHiddenColumns'
 import {
   MyButton_dftClass,
   MyInput_dftClass,
@@ -91,6 +93,13 @@ import {
   MyHelp_closeButtonDftClass,
   MyHelpStep_closeButtonDftClass,
   MyHelpStep_labelColumnDftClass,
+  MyColumnPicker_dftClass,
+  MyColumnPicker_popupDftClass,
+  MyColumnPicker_rowDftClass,
+  MyColumnPicker_labelDftClass,
+  MyColumnPicker_filterOnDftClass,
+  MyColumnPicker_highlightDftClass,
+  SessionStorageKeyPrefixShared,
 } from '../constants'
 
 //
@@ -129,6 +138,7 @@ export default function OwnerComponentTest() {
     { label: 'MyTab', content: <MyTabTab /> },
     { label: 'MyPaginationFooter', content: <MyPaginationFooterTab /> },
     { label: 'MyBackHomeNav', content: <MyBackHomeNavTab /> },
+    { label: 'MyColumnPicker', content: <MyColumnPickerTab /> },
   ]
   const result = <OwnerPage tabs={tabs} />
   return result
@@ -2858,6 +2868,213 @@ function MyPaginationFooterTab() {
     setApplied({ ...draft })
     setCurrentPage(1)
   }
+}
+
+//
+//  MyColumnPicker demo data — the 40-column set is there to check that a long popup scrolls
+//
+type DemoColumn = { key: string; label: string }
+type DemoRow = Record<string, string>
+const columnPickerStorageKey = `${SessionStorageKeyPrefixShared}columns_demo`
+const columnPickerColumns4: DemoColumn[] = [
+  { key: 'fruit', label: 'Fruit' },
+  { key: 'colour', label: 'Colour' },
+  { key: 'season', label: 'Season' },
+  { key: 'taste', label: 'Taste' },
+]
+const columnPickerColumns40: DemoColumn[] = [
+  ...columnPickerColumns4,
+  ...Array.from({ length: 36 }, (_, i) => ({ key: `extra${i + 5}`, label: `Extra ${i + 5}` })),
+]
+const columnPickerRows: DemoRow[] = [
+  { fruit: 'Apple', colour: 'Red', season: 'Autumn', taste: 'Sweet' },
+  { fruit: 'Banana', colour: 'Yellow', season: 'All year', taste: 'Sweet' },
+  { fruit: 'Lemon', colour: 'Yellow', season: 'Winter', taste: 'Sour' },
+  { fruit: 'Cherry', colour: 'Red', season: 'Summer', taste: 'Sweet' },
+]
+
+type ColumnPickerControlProps = {
+  columnSet: '4 columns' | '40 columns'
+  overrideClass: string
+  mergePopupClass: string
+  mergeShowAllClass: string
+  rowClass: string
+  labelClass: string
+  filterOnClass: string
+  highlightClass: string
+}
+const columnPickerDefaults: ColumnPickerControlProps = {
+  columnSet: '4 columns',
+  overrideClass: '',
+  mergePopupClass: '',
+  mergeShowAllClass: '',
+  rowClass: MyColumnPicker_rowDftClass,
+  labelClass: MyColumnPicker_labelDftClass,
+  filterOnClass: MyColumnPicker_filterOnDftClass,
+  highlightClass: MyColumnPicker_highlightDftClass,
+}
+
+//----------------------------------------------------------------------------------
+//  MyColumnPickerTab — interactive demo of MyColumnPicker and useHiddenColumns: props,
+//  live preview with a filtered table, and returns
+//----------------------------------------------------------------------------------
+function MyColumnPickerTab() {
+  const [draft, setDraft] = useState<ColumnPickerControlProps>(columnPickerDefaults)
+  const [applied, setApplied] = useState<ColumnPickerControlProps>(columnPickerDefaults)
+  const [filters, setFilters] = useState<DemoRow>({})
+  const { hiddenKeys, setHiddenKeys, loaded } = useHiddenColumns(columnPickerStorageKey)
+
+  const columns = applied.columnSet === '40 columns' ? columnPickerColumns40 : columnPickerColumns4
+  const pickerColumns = columns.map(column => ({ ...column, isFiltering: Boolean(filters[column.key]) }))
+  const visibleColumns = columns.filter(column => !hiddenKeys.includes(column.key))
+  const hiddenKeysText = hiddenKeys.length > 0 ? hiddenKeys.join(', ') : '(none)'
+  const computedPopupClass = myMergeClasses(MyPopup_dftClass, myMergeClasses(MyColumnPicker_popupDftClass, applied.mergePopupClass))
+
+  return (
+    <ThreeSection
+      controls={
+        <form onSubmit={handleApply} className='flex flex-col gap-2'>
+          <ControlRow label='columnSet (demo only)'>
+            <MySelect
+              options={['4 columns', '40 columns']}
+              value={draft.columnSet}
+              onChange={e => setDraft(d => ({ ...d, columnSet: e.target.value as '4 columns' | '40 columns' }))}
+            />
+          </ControlRow>
+          <ControlRow label='overrideClass (button)'>
+            <MyInput value={draft.overrideClass} onChange={e => setDraft(d => ({ ...d, overrideClass: e.target.value }))} overrideClass='w-full' />
+          </ControlRow>
+          <ControlRow label='mergePopupClass'>
+            <MyInput value={draft.mergePopupClass} onChange={e => setDraft(d => ({ ...d, mergePopupClass: e.target.value }))} overrideClass='w-full' />
+          </ControlRow>
+          <ControlRow label='mergeShowAllClass'>
+            <MyInput value={draft.mergeShowAllClass} onChange={e => setDraft(d => ({ ...d, mergeShowAllClass: e.target.value }))} overrideClass='w-full' />
+          </ControlRow>
+          <ControlRow label='rowClass'>
+            <MyTextarea value={draft.rowClass} onChange={e => setDraft(d => ({ ...d, rowClass: e.target.value }))} overrideClass='w-full h-16' />
+          </ControlRow>
+          <ControlRow label='labelClass'>
+            <MyTextarea value={draft.labelClass} onChange={e => setDraft(d => ({ ...d, labelClass: e.target.value }))} overrideClass='w-full h-16' />
+          </ControlRow>
+          <ControlRow label='filterOnClass'>
+            <MyTextarea value={draft.filterOnClass} onChange={e => setDraft(d => ({ ...d, filterOnClass: e.target.value }))} overrideClass='w-full h-16' />
+          </ControlRow>
+          <ControlRow label='highlightClass'>
+            <MyInput value={draft.highlightClass} onChange={e => setDraft(d => ({ ...d, highlightClass: e.target.value }))} overrideClass='w-full' />
+          </ControlRow>
+          <div className='mt-3'>
+            <MyButton type='submit'>Apply</MyButton>
+          </div>
+        </form>
+      }
+      preview={
+        loaded && (
+          <div className='flex flex-col items-start gap-2'>
+            <MyColumnPicker
+              columns={pickerColumns}
+              hiddenKeys={hiddenKeys}
+              onChange={setHiddenKeys}
+              overrideClass={applied.overrideClass}
+              mergePopupClass={applied.mergePopupClass}
+              mergeShowAllClass={applied.mergeShowAllClass}
+              rowClass={applied.rowClass || undefined}
+              labelClass={applied.labelClass || undefined}
+              filterOnClass={applied.filterOnClass || undefined}
+              highlightClass={applied.highlightClass || undefined}
+            />
+            <ColumnPickerDemoTable columns={visibleColumns} filters={filters} onFilterChange={handleFilterChange} />
+          </div>
+        )
+      }
+      returns={
+        <>
+          <ClassInfo constants={[{ name: 'MyColumnPicker_dftClass', value: MyColumnPicker_dftClass }]} overrideClass={applied.overrideClass} />
+          <ReturnRow label='popupClass' value={computedPopupClass} />
+          <ReturnRow label='storageKey' value={columnPickerStorageKey} />
+          <ReturnRow label='loaded' value={String(loaded)} />
+          <ReturnRow label='hiddenKeys' value={hiddenKeysText} />
+        </>
+      }
+    />
+  )
+
+  //----------------------------------------------------------------------------------------------
+  //  handleFilterChange — sets one column's filter text
+  //
+  //  Params:
+  //    key   — the column being filtered
+  //    value — its new filter text
+  //----------------------------------------------------------------------------------------------
+  function handleFilterChange(key: string, value: string): void {
+    setFilters(f => ({ ...f, [key]: value }))
+  }
+
+  //----------------------------------------------------------------------------------------------
+  //  handleApply — commits the draft props to applied on form submit
+  //
+  //  Params:
+  //    e — the form's submit event; only used to call preventDefault
+  //----------------------------------------------------------------------------------------------
+  function handleApply(e: React.FormEvent) {
+    e.preventDefault()
+    setApplied({ ...draft })
+  }
+}
+
+type ColumnPickerDemoTableProps = {
+  columns: DemoColumn[]
+  filters: DemoRow
+  onFilterChange: (key: string, value: string) => void
+}
+
+//----------------------------------------------------------------------------------
+//  ColumnPickerDemoTable — small table drawn from a column list, with a filter above each
+//  heading; every filter applies, including those of columns not in the list
+//
+//  Params:
+//    columns        — the visible columns, used for the filters, headings and cells
+//    filters        — filter text per column key, hidden columns included
+//    onFilterChange — called with a column key and its new filter text
+//----------------------------------------------------------------------------------
+function ColumnPickerDemoTable({ columns, filters, onFilterChange }: ColumnPickerDemoTableProps) {
+  const filteredRows = columnPickerRows.filter(row =>
+    Object.entries(filters).every(([key, value]) => (row[key] ?? '').toLowerCase().includes(value.toLowerCase()))
+  )
+
+  return (
+    <div className='w-full overflow-x-auto'>
+      <table className='text-xs text-left'>
+        <thead>
+          <tr>
+            {columns.map(column => (
+              <th key={column.key} className='p-1'>
+                <MyInput
+                  aria-label={`Filter ${column.label}`}
+                  value={filters[column.key] ?? ''}
+                  onChange={e => onFilterChange(column.key, e.target.value)}
+                  overrideClass={filters[column.key] ? `w-20 ${MyColumnPicker_highlightDftClass}` : 'w-20'}
+                />
+              </th>
+            ))}
+          </tr>
+          <tr>
+            {columns.map(column => (
+              <th key={column.key} className='p-1 whitespace-nowrap'>{column.label}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {filteredRows.map(row => (
+            <tr key={row.fruit} className='border-t border-gray-200'>
+              {columns.map(column => (
+                <td key={column.key} className='p-1'>{row[column.key] ?? '-'}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
 }
 
 type BackHomeNavControlProps = { backPath: string; backLabel: string; homePath: string; containerClass: string; linkClass: string }
