@@ -34,6 +34,9 @@ import { MyBackHomeNav } from '../components/MyBackHomeNav'
 import MyBox from '../components/MyBox'
 import { MyColumnPicker } from '../components/MyColumnPicker'
 import { useHiddenColumns } from '../components/useHiddenColumns'
+import { useLazyFetch } from '../components/useLazyFetch'
+import { useTabQueryState } from '../components/useTabQueryState'
+import { NuqsAdapter } from '../components/NuqsAdapter'
 import {
   MyButton_dftClass,
   MyInput_dftClass,
@@ -99,6 +102,21 @@ import {
   MyColumnPicker_labelDftClass,
   MyColumnPicker_filterOnDftClass,
   MyColumnPicker_highlightDftClass,
+  MyCheckbox_resortRowClass,
+  MyCheckbox_resortButtonClass,
+  MyConfirmDialog_contentClass,
+  MyConfirmDialog_buttonRowClass,
+  MySelect_controlClass,
+  MySelectMulti_selectedDividerClass,
+  MyPopup_contentClass,
+  MyHelpStep_headerClass,
+  MyHelpStep_tableContainerClass,
+  MyHelpStep_labelCellClass,
+  MyHelpStep_valueCellClass,
+  MyHelpStep_rowBorderClass,
+  MyPaginationFooter_paginationContainerClass,
+  MyLoadingMessage_containerDftClass,
+  MyLoadingMessage_messageDftClass,
   SessionStorageKeyPrefixShared,
 } from '../constants'
 
@@ -139,6 +157,8 @@ export default function OwnerComponentTest() {
     { label: 'MyPaginationFooter', content: <MyPaginationFooterTab /> },
     { label: 'MyBackHomeNav', content: <MyBackHomeNavTab /> },
     { label: 'MyColumnPicker', content: <MyColumnPickerTab /> },
+    { label: 'useLazyFetch', content: <UseLazyFetchTab /> },
+    { label: 'useTabQueryState', content: <UseTabQueryStateTab /> },
   ]
   const result = <OwnerPage tabs={tabs} />
   return result
@@ -832,6 +852,9 @@ type CheckBoxControlProps = {
   overrideClass_Container: string
   overrideClass_CheckboxItem: string
   overrideClass_Checkbox: string
+  overrideClass: string
+  resortRowClass: string
+  resortButtonClass: string
 }
 const checkboxDefaults: CheckBoxControlProps = {
   label: 'Select items',
@@ -851,6 +874,9 @@ const checkboxDefaults: CheckBoxControlProps = {
   overrideClass_Container: '',
   overrideClass_CheckboxItem: '',
   overrideClass_Checkbox: '',
+  overrideClass: '',
+  resortRowClass: MyCheckbox_resortRowClass,
+  resortButtonClass: MyCheckbox_resortButtonClass,
 }
 
 //----------------------------------------------------------------------------------
@@ -938,6 +964,15 @@ function MyCheckBoxTab() {
           <ControlRow label='overrideClass_Checkbox'>
             <MyTextarea value={draft.overrideClass_Checkbox} onChange={e => setDraft(d => ({ ...d, overrideClass_Checkbox: e.target.value }))} overrideClass='w-full h-16' />
           </ControlRow>
+          <ControlRow label='overrideClass'>
+            <MyTextarea value={draft.overrideClass} onChange={e => setDraft(d => ({ ...d, overrideClass: e.target.value }))} overrideClass='w-full h-16' />
+          </ControlRow>
+          <ControlRow label='resortRowClass'>
+            <MyTextarea value={draft.resortRowClass} onChange={e => setDraft(d => ({ ...d, resortRowClass: e.target.value }))} overrideClass='w-full h-16' />
+          </ControlRow>
+          <ControlRow label='resortButtonClass'>
+            <MyTextarea value={draft.resortButtonClass} onChange={e => setDraft(d => ({ ...d, resortButtonClass: e.target.value }))} overrideClass='w-full h-16' />
+          </ControlRow>
           <div className='mt-3'>
             <MyButton type='submit'>Apply</MyButton>
           </div>
@@ -945,6 +980,9 @@ function MyCheckBoxTab() {
       }
       preview={
         <MyCheckBox
+          overrideClass={applied.overrideClass || undefined}
+          resortRowClass={applied.resortRowClass || undefined}
+          resortButtonClass={applied.resortButtonClass || undefined}
           options={checkboxOptions}
           selectedOptions={selected}
           setSelectedOptions={setSelected}
@@ -976,7 +1014,7 @@ function MyCheckBoxTab() {
           <ReturnRow label='error' value={errorMessage || '(none)'} />
           <ReturnRow label='labelClassName' value={myMergeClasses(applied.defaultClass_Label, applied.overrideClass_Label)} />
           <ReturnRow label='searchClassName' value={myMergeClasses(applied.defaultClass_Search, applied.overrideClass_Search)} />
-          <ReturnRow label='containerClassName' value={myMergeClasses(applied.defaultClass_Container, applied.overrideClass_Container)} />
+          <ReturnRow label='containerClassName' value={myMergeClasses(myMergeClasses(applied.defaultClass_Container, applied.overrideClass), applied.overrideClass_Container)} />
           <ReturnRow label='checkboxItemClassName' value={myMergeClasses(applied.defaultClass_CheckboxItem, applied.overrideClass_CheckboxItem)} />
           <ReturnRow label='checkboxClassName' value={myMergeClasses(applied.defaultClass_Checkbox, applied.overrideClass_Checkbox)} />
         </>
@@ -1146,6 +1184,9 @@ type DialogControlProps = {
   lineClass: string
   noButtonClass: string
   yesButtonClass: string
+  overrideClass: string
+  contentClass: string
+  buttonRowClass: string
 }
 const dialogDefaults: DialogControlProps = {
   title: 'Confirm Action',
@@ -1163,6 +1204,9 @@ const dialogDefaults: DialogControlProps = {
   lineClass: 'text-sm text-green-600',
   noButtonClass: 'bg-blue-500 text-white px-4 py-2 rounded-md hover:bg-blue-600 focus:outline-none',
   yesButtonClass: 'bg-red-500 text-white px-4 py-2 rounded-md hover:bg-red-600 focus:outline-none',
+  overrideClass: '',
+  contentClass: MyConfirmDialog_contentClass,
+  buttonRowClass: MyConfirmDialog_buttonRowClass,
 }
 
 //----------------------------------------------------------------------------------
@@ -1237,6 +1281,15 @@ function MyConfirmDialogTab() {
           <ControlRow label='yesButtonClass'>
             <MyTextarea value={draft.yesButtonClass} onChange={e => setDraft(d => ({ ...d, yesButtonClass: e.target.value }))} overrideClass='w-full h-16' />
           </ControlRow>
+          <ControlRow label='overrideClass'>
+            <MyTextarea value={draft.overrideClass} onChange={e => setDraft(d => ({ ...d, overrideClass: e.target.value }))} overrideClass='w-full h-16' />
+          </ControlRow>
+          <ControlRow label='contentClass'>
+            <MyTextarea value={draft.contentClass} onChange={e => setDraft(d => ({ ...d, contentClass: e.target.value }))} overrideClass='w-full h-16' />
+          </ControlRow>
+          <ControlRow label='buttonRowClass'>
+            <MyTextarea value={draft.buttonRowClass} onChange={e => setDraft(d => ({ ...d, buttonRowClass: e.target.value }))} overrideClass='w-full h-16' />
+          </ControlRow>
           <div className='mt-3'>
             <MyButton type='submit'>Apply</MyButton>
           </div>
@@ -1246,6 +1299,9 @@ function MyConfirmDialogTab() {
         <div className='flex flex-col gap-2'>
           <MyButton onClick={openDialog}>Open Dialog</MyButton>
           <MyConfirmDialog
+            overrideClass={applied.overrideClass || undefined}
+            contentClass={applied.contentClass || undefined}
+            buttonRowClass={applied.buttonRowClass || undefined}
             confirmDialog={confirmDialog}
             setConfirmDialog={setConfirmDialog}
             iconContainerClass={applied.iconContainerClass}
@@ -1301,10 +1357,11 @@ function MyConfirmDialogTab() {
   }
 }
 
-type LinkControlProps = { label: string; pathname: string; overrideClass: string; caller: string; restProps: string }
+type LinkControlProps = { label: string; pathname: string; query: string; overrideClass: string; caller: string; restProps: string }
 const linkDefaults: LinkControlProps = {
   label: 'Go to page',
   pathname: '/owner',
+  query: '',
   overrideClass: '',
   caller: '',
   restProps: 'aria-disabled="true"',
@@ -1316,6 +1373,7 @@ const linkDefaults: LinkControlProps = {
 function MyLinkTab() {
   const [draft, setDraft] = useState<LinkControlProps>(linkDefaults)
   const [applied, setApplied] = useState<LinkControlProps>(linkDefaults)
+  const query = applied.query !== '' ? Object.fromEntries(new URLSearchParams(applied.query)) : undefined
 
   return (
     <ThreeSection
@@ -1326,6 +1384,9 @@ function MyLinkTab() {
           </ControlRow>
           <ControlRow label='pathname'>
             <MyInput value={draft.pathname} onChange={e => setDraft(d => ({ ...d, pathname: e.target.value }))} overrideClass='w-full' />
+          </ControlRow>
+          <ControlRow label='query (e.g. page=2&sort=name)'>
+            <MyInput value={draft.query} onChange={e => setDraft(d => ({ ...d, query: e.target.value }))} overrideClass='w-full' />
           </ControlRow>
           <ControlRow label='overrideClass'>
             <MyTextarea value={draft.overrideClass} onChange={e => setDraft(d => ({ ...d, overrideClass: e.target.value }))} overrideClass='w-full h-48' />
@@ -1347,7 +1408,7 @@ function MyLinkTab() {
       }
       preview={
         <MyLink
-          href={{ reference: 'test', pathname: applied.pathname || '#' }}
+          href={{ reference: 'test', pathname: applied.pathname || '#', query }}
           overrideClass={applied.overrideClass}
           caller={applied.caller}
           {...parseRestProps(applied.restProps)}
@@ -1358,6 +1419,7 @@ function MyLinkTab() {
       returns={
         <>
           <ClassInfo constants={[{ name: 'MyLink_dftClass', value: MyLink_dftClass }]} overrideClass={applied.overrideClass} />
+          <ReturnRow label='query' value={query ? JSON.stringify(query) : '(none)'} />
           <ReturnRow label='caller' value={applied.caller || '(none)'} />
           {Object.entries(parseRestProps(applied.restProps)).map(([k, v]) => (
             <ReturnRow key={k} label={k} value={v} />
@@ -1381,7 +1443,7 @@ function MyLinkTab() {
 
 type SelectControlProps = {
   label: string
-  optionsMode: 'flat' | 'labelValue'
+  optionsMode: 'flat' | 'labelValue' | 'children'
   options: string
   labelValueOptions: string
   overrideClass: string
@@ -1391,6 +1453,7 @@ type SelectControlProps = {
   includeBlank: boolean
   searchClass: string
   disabled: boolean
+  controlClass: string
 }
 const selectDefaults: SelectControlProps = {
   label: 'Pick one',
@@ -1404,6 +1467,7 @@ const selectDefaults: SelectControlProps = {
   includeBlank: false,
   searchClass: '',
   disabled: false,
+  controlClass: MySelect_controlClass,
 }
 
 //----------------------------------------------------------------------------------
@@ -1421,7 +1485,9 @@ function MySelectTab() {
       : applied.options.split(',').map(o => o.trim()).filter(Boolean)
   const optionsModeFlatChecked = draft.optionsMode === 'flat'
   const optionsModeLabelValueChecked = draft.optionsMode === 'labelValue'
-  const demoOptions = simulatingDelayedLoad ? [] : parsedOptions
+  const optionsModeChildrenChecked = draft.optionsMode === 'children'
+  const isChildrenMode = applied.optionsMode === 'children'
+  const demoOptions = simulatingDelayedLoad || isChildrenMode ? [] : parsedOptions
   const delayedLoadStatus = simulatingDelayedLoad
     ? 'options withheld — selected should NOT clear'
     : '(idle — click the demo button, with searchEnabled on)'
@@ -1453,6 +1519,15 @@ function MySelectTab() {
                 />
                 labelValue
               </label>
+              <label className='flex items-center gap-1 text-xs'>
+                <input
+                  type='radio'
+                  name='optionsMode'
+                  checked={optionsModeChildrenChecked}
+                  onChange={() => setDraft(d => ({ ...d, optionsMode: 'children' }))}
+                />
+                children (two groups)
+              </label>
             </div>
           </ControlRow>
           <ControlRow label='options (comma-sep)'>
@@ -1482,6 +1557,9 @@ function MySelectTab() {
           <ControlRow label='disabled'>
             <MyToggle inputName='demo-select-disabled' inputValue={draft.disabled} onChange={e => setDraft(d => ({ ...d, disabled: e.target.checked }))} />
           </ControlRow>
+          <ControlRow label='controlClass'>
+            <MyTextarea value={draft.controlClass} onChange={e => setDraft(d => ({ ...d, controlClass: e.target.value }))} overrideClass='w-full h-16' />
+          </ControlRow>
           <div className='mt-3 flex items-center gap-2'>
             <MyButton type='submit'>Apply</MyButton>
             <MyButton type='button' onClick={simulateDelayedLoad}>
@@ -1492,6 +1570,7 @@ function MySelectTab() {
       }
       preview={
         <MySelect
+          controlClass={applied.controlClass || undefined}
           label={applied.label}
           disabled={applied.disabled}
           options={demoOptions}
@@ -1503,13 +1582,26 @@ function MySelectTab() {
           searchClass={applied.searchClass || undefined}
           value={selected}
           onChange={e => setSelected(e.target.value)}
-        />
+        >
+          {isChildrenMode && (
+            <>
+              <optgroup label='Fruit'>
+                <option value='apple'>Apple</option>
+                <option value='banana'>Banana</option>
+              </optgroup>
+              <optgroup label='Vegetables'>
+                <option value='carrot'>Carrot</option>
+                <option value='leek'>Leek</option>
+              </optgroup>
+            </>
+          )}
+        </MySelect>
       }
       returns={
         <>
           <ClassInfo constants={[{ name: 'MySelect_dftClass', value: MySelect_dftClass }]} overrideClass={applied.overrideClass} />
           <ReturnRow label='selected' value={selected || '(none)'} />
-          <ReturnRow label='searchClassName' value={myMergeClasses(MySelect_searchDftClass, applied.searchClass)} />
+          <ReturnRow label='searchClassName' value={myMergeClasses(MyInput_dftClass, applied.searchClass || MySelect_searchDftClass)} />
           <ReturnRow
             label='delayed-load demo'
             value={delayedLoadStatus}
@@ -1565,6 +1657,7 @@ type SelectTableControlProps = {
   defaultClass_Search: string
   overrideClass_Label: string
   overrideClass_Search: string
+  overrideClass: string
 }
 const selectTableDefaults: SelectTableControlProps = {
   label: 'Function name',
@@ -1584,6 +1677,7 @@ const selectTableDefaults: SelectTableControlProps = {
   defaultClass_Search: MyDropdown_searchDftClass,
   overrideClass_Label: '',
   overrideClass_Search: '',
+  overrideClass: '',
 }
 
 //----------------------------------------------------------------------------------
@@ -1681,6 +1775,9 @@ function MySelectTableTab() {
               overrideClass='w-full h-16'
             />
           </ControlRow>
+          <ControlRow label='overrideClass'>
+            <MyTextarea value={draft.overrideClass} onChange={e => setDraft(d => ({ ...d, overrideClass: e.target.value }))} overrideClass='w-full h-16' />
+          </ControlRow>
           <div className='mt-3 flex items-center gap-2'>
             <MyButton type='submit'>Apply</MyButton>
             <MyButton type='button' onClick={() => setDemoRunId(id => id + 1)}>
@@ -1694,6 +1791,7 @@ function MySelectTableTab() {
       }
       preview={
         <MySelectTable
+          overrideClass={applied.overrideClass || undefined}
           key={demoRunId}
           selectedOption={selectedOption}
           setSelectedOption={setSelectedOption}
@@ -1715,7 +1813,7 @@ function MySelectTableTab() {
       }
       returns={
         <>
-          <ClassInfo constants={[{ name: 'MyDropdown_dftClass', value: MyDropdown_dftClass }]} overrideClass={applied.overrideClass_Dropdown} />
+          <ClassInfo constants={[{ name: 'MyDropdown_dftClass', value: MyDropdown_dftClass }]} overrideClass={`${applied.overrideClass} ${applied.overrideClass_Dropdown}`} />
           <ReturnRow label='selectedOption' value={selectedOptionText} />
           <ReturnRow label='type' value={selectedOptionType} />
           <ReturnRow
@@ -1755,12 +1853,21 @@ const selectMultiFruitOptions20 = [
   'Ugli Fruit', 'Watermelon',
 ]
 
+//
+//  Options whose stored value differs from the text shown
+//
+const selectMultiCountryOptions = [
+  { value: 'US', label: 'United States' },
+  { value: 'UK', label: 'United Kingdom' },
+  { value: 'FR', label: 'France' },
+]
+
 type SelectMultiControlProps = {
   //
   //  Data / behavior
   //
   label: string
-  optionSet: '6 fruits' | '20 fruits'
+  optionSet: '6 fruits' | '20 fruits' | 'value and label'
   id: string
   selectAllLabel: string
   minSelected: string
@@ -1778,6 +1885,7 @@ type SelectMultiControlProps = {
   mergeRowClass: string
   mergeSelectAllRowClass: string
   mergeCheckboxClass: string
+  selectedDividerClass: string
 }
 const selectMultiDefaults: SelectMultiControlProps = {
   label: 'Fruits',
@@ -1796,6 +1904,7 @@ const selectMultiDefaults: SelectMultiControlProps = {
   mergeRowClass: '',
   mergeSelectAllRowClass: '',
   mergeCheckboxClass: '',
+  selectedDividerClass: MySelectMulti_selectedDividerClass,
 }
 
 //----------------------------------------------------------------------------------
@@ -1806,7 +1915,8 @@ function MySelectMultiTab() {
   const [applied, setApplied] = useState<SelectMultiControlProps>(selectMultiDefaults)
   const [selected, setSelected] = useState<string[]>([])
 
-  const appliedOptions = applied.optionSet === '20 fruits' ? selectMultiFruitOptions20 : selectMultiFruitOptions6
+  const fruitOptions = applied.optionSet === '20 fruits' ? selectMultiFruitOptions20 : selectMultiFruitOptions6
+  const appliedOptions = applied.optionSet === 'value and label' ? selectMultiCountryOptions : fruitOptions
   const computedPanelClass = myMergeClasses(
     myMergeClasses(applied.panelClass, applied.mergePanelWidthClass !== '' ? applied.mergePanelWidthClass : MySelectMulti_panelWidthDftClass),
     applied.mergePanelMaxHeightClass !== '' ? applied.mergePanelMaxHeightClass : MySelectMulti_panelMaxHeightDftClass
@@ -1829,9 +1939,9 @@ function MySelectMultiTab() {
           </ControlRow>
           <ControlRow label='optionSet'>
             <MySelect
-              options={['6 fruits', '20 fruits']}
+              options={['6 fruits', '20 fruits', 'value and label']}
               value={draft.optionSet}
-              onChange={e => setDraft(d => ({ ...d, optionSet: e.target.value as '6 fruits' | '20 fruits' }))}
+              onChange={e => setDraft(d => ({ ...d, optionSet: e.target.value as '6 fruits' | '20 fruits' | 'value and label' }))}
             />
           </ControlRow>
           <ControlRow label='id'>
@@ -1880,6 +1990,9 @@ function MySelectMultiTab() {
           <ControlRow label='mergeCheckboxClass'>
             <MyInput value={draft.mergeCheckboxClass} onChange={e => setDraft(d => ({ ...d, mergeCheckboxClass: e.target.value }))} overrideClass='w-full' />
           </ControlRow>
+          <ControlRow label='selectedDividerClass'>
+            <MyTextarea value={draft.selectedDividerClass} onChange={e => setDraft(d => ({ ...d, selectedDividerClass: e.target.value }))} overrideClass='w-full h-16' />
+          </ControlRow>
           <div className='mt-3'>
             <MyButton type='submit'>Apply</MyButton>
           </div>
@@ -1887,6 +2000,7 @@ function MySelectMultiTab() {
       }
       preview={
         <MySelectMulti
+          selectedDividerClass={applied.selectedDividerClass || undefined}
           label={applied.label}
           options={appliedOptions}
           selected={selected}
@@ -1912,7 +2026,7 @@ function MySelectMultiTab() {
           <ClassInfo constants={[{ name: 'MySelectMulti_dftClass', value: MySelectMulti_dftClass }]} overrideClass={applied.overrideClass} />
           <ReturnRow label='count' value={String(selected.length)} />
           <ReturnRow label='selected' value={selectedText} />
-          <ReturnRow label='id (auto)' value={applied.id || applied.label.toLowerCase().replace(/\s+/g, '-')} />
+          <ReturnRow label='id (auto)' value={applied.id || '(generated, unique)'} />
           <ReturnRow label='labelClass' value={applied.labelClass} />
           <ReturnRow label='containerClass' value={applied.containerClass} />
           <ReturnRow label='panelClassName' value={computedPanelClass} />
@@ -2019,7 +2133,7 @@ function MySelectRowsTab() {
           />
           <ReturnRow label='value' value={String(value)} />
           <ReturnRow label='options' value={parsedOptions.join(', ') || '(none)'} />
-          <ReturnRow label='id (auto)' value={applied.id || applied.label.toLowerCase().replace(/\s+/g, '-')} />
+          <ReturnRow label='id (auto)' value={applied.id || '(generated, unique)'} />
           <ReturnRow label='labelClass' value={applied.labelClass} />
           <ReturnRow label='containerClass' value={applied.containerClass} />
         </>
@@ -2112,12 +2226,13 @@ function MyToggleTab() {
   }
 }
 
-type LoadingMessageControlProps = { message1: string; message2: string; containerClass: string; messageClass: string }
+type LoadingMessageControlProps = { message1: string; message2: string; containerClass: string; messageClass: string; hourGlassOverrideClass: string }
 const loadingMessageDefaults: LoadingMessageControlProps = {
   message1: 'Please wait...',
   message2: '',
-  containerClass: 'py-8 text-center',
-  messageClass: 'text-xl font-bold text-red-600',
+  containerClass: MyLoadingMessage_containerDftClass,
+  messageClass: MyLoadingMessage_messageDftClass,
+  hourGlassOverrideClass: '',
 }
 
 //----------------------------------------------------------------------------------
@@ -2143,6 +2258,9 @@ function MyLoadingMessageTab() {
           <ControlRow label='messageClass'>
             <MyTextarea value={draft.messageClass} onChange={e => setDraft(d => ({ ...d, messageClass: e.target.value }))} overrideClass='w-full h-16' />
           </ControlRow>
+          <ControlRow label='hourGlassOverrideClass'>
+            <MyTextarea value={draft.hourGlassOverrideClass} onChange={e => setDraft(d => ({ ...d, hourGlassOverrideClass: e.target.value }))} overrideClass='w-full h-16' />
+          </ControlRow>
           <div className='mt-3'>
             <MyButton type='submit'>Apply</MyButton>
           </div>
@@ -2150,6 +2268,7 @@ function MyLoadingMessageTab() {
       }
       preview={
         <MyLoadingMessage
+          hourGlassOverrideClass={applied.hourGlassOverrideClass || undefined}
           message1={applied.message1}
           message2={applied.message2}
           containerClass={applied.containerClass}
@@ -2179,13 +2298,14 @@ function MyLoadingMessageTab() {
   }
 }
 
-type PopupControlProps = { overrideClass: string; overlayClass: string; closeButtonClass: string; closeIconClass: string; closeOnBackdropClick: boolean }
+type PopupControlProps = { overrideClass: string; overlayClass: string; closeButtonClass: string; closeIconClass: string; closeOnBackdropClick: boolean; contentClass: string }
 const popupDefaults: PopupControlProps = {
   overrideClass: '',
   overlayClass: 'fixed inset-0 flex justify-center items-center z-50',
   closeButtonClass: 'absolute top-3 right-3 text-2xl font-bold text-gray-500 hover:text-gray-800',
   closeIconClass: MyPopup_closeIconDftClass,
   closeOnBackdropClick: false,
+  contentClass: MyPopup_contentClass,
 }
 
 //----------------------------------------------------------------------------------
@@ -2215,6 +2335,9 @@ function MyPopupTab() {
           <ControlRow label='closeOnBackdropClick'>
             <input type='checkbox' checked={draft.closeOnBackdropClick} onChange={e => setDraft(d => ({ ...d, closeOnBackdropClick: e.target.checked }))} />
           </ControlRow>
+          <ControlRow label='contentClass'>
+            <MyTextarea value={draft.contentClass} onChange={e => setDraft(d => ({ ...d, contentClass: e.target.value }))} overrideClass='w-full h-16' />
+          </ControlRow>
           <div className='mt-3'>
             <MyButton type='submit'>Apply</MyButton>
           </div>
@@ -2224,6 +2347,7 @@ function MyPopupTab() {
         <div className='flex flex-col gap-2'>
           <MyButton onClick={() => setIsOpen(true)}>Open Popup</MyButton>
           <MyPopup
+            contentClass={applied.contentClass || undefined}
             isOpen={isOpen}
             onClose={() => setIsOpen(false)}
             overrideClass={applied.overrideClass}
@@ -2499,6 +2623,11 @@ type HelpStepControlProps = {
   panelClass: string
   closeButtonClass: string
   labelColumnClass: string
+  headerClass: string
+  tableContainerClass: string
+  labelCellClass: string
+  valueCellClass: string
+  rowBorderClass: string
 }
 const helpStepDefaults: HelpStepControlProps = {
   title: 'Process name',
@@ -2513,6 +2642,11 @@ const helpStepDefaults: HelpStepControlProps = {
   panelClass: 'absolute z-20 mt-1 p-4 bg-blue-50 border border-blue-200 rounded-md shadow-xl text-xs max-w-xl',
   closeButtonClass: MyHelpStep_closeButtonDftClass,
   labelColumnClass: MyHelpStep_labelColumnDftClass,
+  headerClass: MyHelpStep_headerClass,
+  tableContainerClass: MyHelpStep_tableContainerClass,
+  labelCellClass: MyHelpStep_labelCellClass,
+  valueCellClass: MyHelpStep_valueCellClass,
+  rowBorderClass: MyHelpStep_rowBorderClass,
 }
 
 //----------------------------------------------------------------------------------
@@ -2566,6 +2700,21 @@ function MyHelpStepTab() {
           <ControlRow label='labelColumnClass'>
             <MyInput value={draft.labelColumnClass} onChange={e => setDraft(d => ({ ...d, labelColumnClass: e.target.value }))} overrideClass='w-full' />
           </ControlRow>
+          <ControlRow label='headerClass'>
+            <MyTextarea value={draft.headerClass} onChange={e => setDraft(d => ({ ...d, headerClass: e.target.value }))} overrideClass='w-full h-16' />
+          </ControlRow>
+          <ControlRow label='tableContainerClass'>
+            <MyTextarea value={draft.tableContainerClass} onChange={e => setDraft(d => ({ ...d, tableContainerClass: e.target.value }))} overrideClass='w-full h-16' />
+          </ControlRow>
+          <ControlRow label='labelCellClass'>
+            <MyTextarea value={draft.labelCellClass} onChange={e => setDraft(d => ({ ...d, labelCellClass: e.target.value }))} overrideClass='w-full h-16' />
+          </ControlRow>
+          <ControlRow label='valueCellClass'>
+            <MyTextarea value={draft.valueCellClass} onChange={e => setDraft(d => ({ ...d, valueCellClass: e.target.value }))} overrideClass='w-full h-16' />
+          </ControlRow>
+          <ControlRow label='rowBorderClass'>
+            <MyTextarea value={draft.rowBorderClass} onChange={e => setDraft(d => ({ ...d, rowBorderClass: e.target.value }))} overrideClass='w-full h-16' />
+          </ControlRow>
           <div className='mt-3'>
             <MyButton type='submit'>Apply</MyButton>
           </div>
@@ -2574,6 +2723,11 @@ function MyHelpStepTab() {
       preview={
         <div className='relative'>
           <MyHelpStep
+            headerClass={applied.headerClass || undefined}
+            tableContainerClass={applied.tableContainerClass || undefined}
+            labelCellClass={applied.labelCellClass || undefined}
+            valueCellClass={applied.valueCellClass || undefined}
+            rowBorderClass={applied.rowBorderClass || undefined}
             title={applied.title}
             input={parseList(applied.input)}
             processing={applied.processing}
@@ -2766,6 +2920,7 @@ type PaginationFooterControlProps = {
   paginationOverrideClass: string
   selectRowsOverrideClass: string
   totalRowsClass: string
+  paginationContainerClass: string
 }
 const paginationFooterDefaults: PaginationFooterControlProps = {
   totalPages: '10',
@@ -2775,6 +2930,7 @@ const paginationFooterDefaults: PaginationFooterControlProps = {
   paginationOverrideClass: '',
   selectRowsOverrideClass: '',
   totalRowsClass: MyPaginationFooter_totalRowsClass,
+  paginationContainerClass: MyPaginationFooter_paginationContainerClass,
 }
 
 //----------------------------------------------------------------------------------
@@ -2825,6 +2981,9 @@ function MyPaginationFooterTab() {
           <ControlRow label='totalRowsClass'>
             <MyTextarea value={draft.totalRowsClass} onChange={e => setDraft(d => ({ ...d, totalRowsClass: e.target.value }))} overrideClass='w-full h-16' />
           </ControlRow>
+          <ControlRow label='paginationContainerClass'>
+            <MyTextarea value={draft.paginationContainerClass} onChange={e => setDraft(d => ({ ...d, paginationContainerClass: e.target.value }))} overrideClass='w-full h-16' />
+          </ControlRow>
           <div className='mt-3'>
             <MyButton type='submit'>Apply</MyButton>
           </div>
@@ -2832,6 +2991,7 @@ function MyPaginationFooterTab() {
       }
       preview={
         <MyPaginationFooter
+          paginationContainerClass={applied.paginationContainerClass || undefined}
           totalPages={totalPagesNum}
           statecurrentPage={currentPage}
           setStateCurrentPage={setCurrentPage}
@@ -3152,4 +3312,113 @@ function MyBackHomeNavTab() {
     e.preventDefault()
     setApplied({ ...draft })
   }
+}
+
+//
+//  useLazyFetch demo — a pretend fetch, so no database or network is needed
+//
+const lazyFetchDemoDelayMs = 1000
+
+//----------------------------------------------------------------------------------
+//  UseLazyFetchTab — demo of useLazyFetch: changing topic re-fetches, load() fetches on demand
+//----------------------------------------------------------------------------------
+function UseLazyFetchTab() {
+  const [topic, setTopic] = useState('Apples')
+  const [autoFetch, setAutoFetch] = useState(true)
+  const [shouldFail, setShouldFail] = useState(false)
+  const { data, loaded, loading, error, load } = useLazyFetch(fetchDemo, [topic], { autoFetch })
+  const errorText = error ? (error as Error).message : '(none)'
+
+  return (
+    <ThreeSection
+      controls={
+        <div className='flex flex-col gap-2'>
+          <ControlRow label='deps (topic)'>
+            <MySelect options={['Apples', 'Bananas', 'Cherries']} value={topic} onChange={e => setTopic(e.target.value)} overrideClass='w-40' />
+          </ControlRow>
+          <ControlRow label='options.autoFetch'>
+            <MyToggle inputName='demo-lazyfetch-autofetch' inputValue={autoFetch} onChange={e => setAutoFetch(e.target.checked)} />
+          </ControlRow>
+          <ControlRow label='make the fetch fail'>
+            <MyToggle inputName='demo-lazyfetch-fail' inputValue={shouldFail} onChange={e => setShouldFail(e.target.checked)} />
+          </ControlRow>
+        </div>
+      }
+      preview={
+        <div className='flex flex-col gap-2 items-start'>
+          <MyButton onClick={load}>load()</MyButton>
+          <p className='text-xs text-gray-700'>{data ?? 'No data'}</p>
+        </div>
+      }
+      returns={
+        <>
+          <ReturnRow label='data' value={data ?? 'null'} />
+          <ReturnRow label='loaded' value={String(loaded)} />
+          <ReturnRow label='loading' value={String(loading)} />
+          <ReturnRow label='error' value={errorText} />
+        </>
+      }
+    />
+  )
+
+  //----------------------------------------------------------------------------------------------
+  //  fetchDemo — waits, then returns a line of text naming the topic, or fails when asked to
+  //
+  //  Returns:
+  //    the text shown as `data`
+  //----------------------------------------------------------------------------------------------
+  async function fetchDemo(): Promise<string> {
+    await new Promise(resolve => setTimeout(resolve, lazyFetchDemoDelayMs))
+    if (shouldFail) throw new Error(`Demo failure fetching ${topic}`)
+    const result = `${topic} fetched at ${new Date().toLocaleTimeString()}`
+    return result
+  }
+}
+
+const tabQueryDemoParam = 'demotab'
+const tabQueryDemoTabs = ['First', 'Second', 'Third']
+
+//----------------------------------------------------------------------------------
+//  UseTabQueryStateTab — wraps the demo in the NuqsAdapter the hook needs (a consuming project
+//  puts it once in its root layout)
+//----------------------------------------------------------------------------------
+function UseTabQueryStateTab() {
+  return (
+    <NuqsAdapter>
+      <TabQueryStateDemo />
+    </NuqsAdapter>
+  )
+}
+
+//----------------------------------------------------------------------------------
+//  TabQueryStateDemo — demo of useTabQueryState: the active tab is kept in the page address
+//----------------------------------------------------------------------------------
+function TabQueryStateDemo() {
+  const [activeTab, setActiveTab] = useTabQueryState(tabQueryDemoParam, tabQueryDemoTabs[0])
+
+  return (
+    <ThreeSection
+      controls={
+        <>
+          <ReturnRow label='paramName' value={tabQueryDemoParam} />
+          <ReturnRow label='defaultValue' value={tabQueryDemoTabs[0]} />
+        </>
+      }
+      preview={
+        <div className='flex gap-2'>
+          {tabQueryDemoTabs.map(tab => (
+            <MyTab key={tab} active={activeTab === tab} onClick={() => setActiveTab(tab)}>
+              {tab}
+            </MyTab>
+          ))}
+        </div>
+      }
+      returns={
+        <>
+          <ReturnRow label='value' value={activeTab} />
+          <ReturnRow label='page address' value='?demotab=… is added for Second and Third, and removed for First' />
+        </>
+      }
+    />
+  )
 }

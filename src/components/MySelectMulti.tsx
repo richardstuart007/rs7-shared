@@ -21,6 +21,10 @@
 //      mergeSelectAllRowClass, mergeCheckboxClass — style overrides for each sub-element,
 //        merged over their MySelectMulti_*DftClass defaults (the main trigger button always
 //        uses MySelectMulti_dftClass, merged with overrideClass)
+//      selectedDividerClass     — line between ticked and unticked items; defaults to
+//                                 MySelectMulti_selectedDividerClass
+//      id                       — the trigger's id; when omitted and there is a label, a unique
+//                                 one is made
 //
 //  2) NOTES
 //    Selection convention: every option selected, or none, = no filter. The trigger label
@@ -93,9 +97,11 @@
 //  3) CHANGE HISTORY
 //    2027-01-01 — added untickFromAll prop (default false): all options show ticked while
 //                 everything is selected, and a click removes just that one
+//    2027-01-02 — added selectedDividerClass prop; with no id passed, the id is now unique instead
+//                 of made from the label text, so two with the same label no longer share one
 //==============================================================================================
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useId } from 'react'
 import { myMergeClasses } from './MyMergeClasses'
 import {
   MySelectMulti_dftClass,
@@ -137,6 +143,7 @@ type Props = {
   mergeRowClass?: string
   mergeSelectAllRowClass?: string
   mergeCheckboxClass?: string
+  selectedDividerClass?: string
 }
 
 export default function MySelectMulti({
@@ -164,11 +171,13 @@ export default function MySelectMulti({
   mergeRowClass = '',
   mergeSelectAllRowClass = '',
   mergeCheckboxClass = '',
+  selectedDividerClass = MySelectMulti_selectedDividerClass,
 }: Props) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const normalized = options.map(normalize)
-  const autoId = id ?? (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined)
+  const generatedId = useId()
+  const autoId = id ?? (label ? generatedId : undefined)
   const className = myMergeClasses(MySelectMulti_dftClass, overrideClass)
   const panelClassName = myMergeClasses(myMergeClasses(panelClass, mergePanelWidthClass), mergePanelMaxHeightClass)
   const rowClassName = myMergeClasses(MySelectMulti_rowDftClass, mergeRowClass)
@@ -252,7 +261,7 @@ export default function MySelectMulti({
               )
             })}
             {showDivider && (
-              <div className={MySelectMulti_selectedDividerClass} />
+              <div className={selectedDividerClass} />
             )}
             {unselectedItems.map(opt => {
               const isChecked = showAllUnticked ? false : effectiveSelected.includes(opt.value)

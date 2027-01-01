@@ -18,6 +18,15 @@
 //      noButtonClass      — "No" button classes; defaults to MyConfirmDialog_noButtonDftClass
 //      yesButtonClass     — "Yes" button classes; defaults to
 //                           MyConfirmDialog_yesButtonDftClass
+//      overrideClass      — forwarded to MyPopup's overrideClass: the dialog box itself, e.g.
+//                           'max-w-2xl' for a wider one
+//      contentClass       — wrapper around the icon and text; defaults to
+//                           MyConfirmDialog_contentClass
+//      buttonRowClass     — wrapper around the two buttons; defaults to
+//                           MyConfirmDialog_buttonRowClass
+//
+//  3) CHANGE HISTORY
+//    2027-01-02 — added overrideClass, contentClass and buttonRowClass props
 //==============================================================================================
 
 import { ExclamationCircleIcon } from '@heroicons/react/24/solid'
@@ -30,7 +39,9 @@ import {
   MyConfirmDialog_subTitleDftClass,
   MyConfirmDialog_lineDftClass,
   MyConfirmDialog_noButtonDftClass,
-  MyConfirmDialog_yesButtonDftClass
+  MyConfirmDialog_yesButtonDftClass,
+  MyConfirmDialog_contentClass,
+  MyConfirmDialog_buttonRowClass
 } from '../constants'
 
 export type ConfirmDialogInt = {
@@ -56,6 +67,9 @@ type Props = {
   lineClass?: string
   noButtonClass?: string
   yesButtonClass?: string
+  overrideClass?: string
+  contentClass?: string
+  buttonRowClass?: string
 }
 
 export function MyConfirmDialog({
@@ -68,6 +82,9 @@ export function MyConfirmDialog({
   lineClass = MyConfirmDialog_lineDftClass,
   noButtonClass = MyConfirmDialog_noButtonDftClass,
   yesButtonClass = MyConfirmDialog_yesButtonDftClass,
+  overrideClass = '',
+  contentClass = MyConfirmDialog_contentClass,
+  buttonRowClass = MyConfirmDialog_buttonRowClass,
 }: Props) {
   //
   //  Ignore the dialog if not open
@@ -90,8 +107,9 @@ export function MyConfirmDialog({
     <MyPopup
       isOpen={confirmDialog.isOpen}
       onClose={() => setConfirmDialog({ ...confirmDialog, isOpen: false })}
+      overrideClass={overrideClass}
     >
-      <div className='text-center mb-4'>
+      <div className={contentClass}>
         <div className={iconContainerClass}>
           <ExclamationCircleIcon className={iconClass} />
         </div>
@@ -103,7 +121,7 @@ export function MyConfirmDialog({
           </p>
         ))}
       </div>
-      <div className='flex justify-center space-x-4'>
+      <div className={buttonRowClass}>
         <MyButton
           overrideClass={noButtonClass}
           onClick={() => setConfirmDialog({ ...confirmDialog, isOpen: false })}

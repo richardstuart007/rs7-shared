@@ -21,7 +21,8 @@
 //                       blur (via onChange) instead of being left in place with errorClass styling;
 //                       defaults to false. Has no effect unless min and/or max is also set.
 //      overrideClass  — caller classes merged over MyInputNumeric_dftClass via myMergeClasses
-//      errorClass     — classes appended when value is outside min/max; defaults to
+//      errorClass     — classes merged last when value is outside min/max, so they win over
+//                       overrideClass; defaults to
 //                       MyInputNumeric_errorDftClass
 //      disabled       — fades it with the not-allowed cursor (also sets aria-disabled)
 //      ...rest        — all other standard <input> attributes, passed through
@@ -59,6 +60,8 @@
 //                 drag-drop/IME input is covered too, not just individual keystrokes
 //    2026-12-25 — disabled now also sets aria-disabled, so a disabled input is faded with the
 //                 not-allowed cursor; a caller's own aria-disabled still wins
+//    2027-01-02 — errorClass is now merged last instead of appended, so the out-of-range border
+//                 always shows, even when overrideClass sets its own border colour
 //==============================================================================================
 
 import { useEffect, useState } from 'react'
@@ -101,10 +104,9 @@ export function MyInputNumeric({
 }: Props) {
   const rejectDecimalPoint = integerOnly || decimals === 0
   const isOutOfRange = value !== '' && ((min !== undefined && value < min) || (max !== undefined && value > max))
-  const className =
-    myMergeClasses(MyInputNumeric_dftClass, overrideClass) +
-    ' ' + hideSpinButtonsClass +
-    (isOutOfRange ? ' ' + errorClass : '')
+  const baseClassName = myMergeClasses(MyInputNumeric_dftClass, overrideClass)
+  const stateClassName = isOutOfRange ? myMergeClasses(baseClassName, errorClass) : baseClassName
+  const className = stateClassName + ' ' + hideSpinButtonsClass
 
   const [isFocused, setIsFocused] = useState(false)
   const [displayValue, setDisplayValue] = useState(formatValue(value))

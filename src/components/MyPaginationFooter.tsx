@@ -19,6 +19,9 @@
 //      selectRowsOverrideClass — forwarded to MySelectRows's overrideClass
 //      totalRowsClass          — "N rows" label classes; defaults to
 //                                MyPaginationFooter_totalRowsClass
+//      paginationContainerClass — wrapper around MyPagination; defaults to
+//                                MyPaginationFooter_paginationContainerClass. Keep min-w-0 and
+//                                overflow-x-auto when replacing it (see 2) NOTES)
 //
 //  2) NOTES
 //    MyPaginationFooter_dftClass lays out a 3-column grid (rows-select | pagination |
@@ -35,6 +38,7 @@
 //                 containers with enough pages, the pagination content would overflow past its
 //                 fixed 1/3-width column and the opaque total-rows label (painted later in DOM
 //                 order) would intercept clicks meant for the right arrow specifically
+//    2027-01-02 — added paginationContainerClass prop
 //==============================================================================================
 
 import MyPagination from './MyPagination'
@@ -43,6 +47,7 @@ import { myMergeClasses } from './MyMergeClasses'
 import {
   MyPaginationFooter_dftClass,
   MyPaginationFooter_totalRowsClass,
+  MyPaginationFooter_paginationContainerClass,
   MySelectRows_optionsDftShared,
 } from '../constants'
 
@@ -58,6 +63,7 @@ type Props = {
   paginationOverrideClass?: string
   selectRowsOverrideClass?: string
   totalRowsClass?: string
+  paginationContainerClass?: string
 }
 
 export default function MyPaginationFooter({
@@ -72,6 +78,7 @@ export default function MyPaginationFooter({
   paginationOverrideClass,
   selectRowsOverrideClass,
   totalRowsClass = MyPaginationFooter_totalRowsClass,
+  paginationContainerClass = MyPaginationFooter_paginationContainerClass,
 }: Props) {
   const className = myMergeClasses(MyPaginationFooter_dftClass, overrideClass)
   const displayRows = totalRows ?? totalPages * rowsPerPage
@@ -83,7 +90,7 @@ export default function MyPaginationFooter({
         options={rowsOptions}
         overrideClass={selectRowsOverrideClass}
       />
-      <div className='flex justify-center min-w-0 overflow-x-auto'>
+      <div className={paginationContainerClass}>
         <MyPagination
           totalPages={totalPages}
           statecurrentPage={statecurrentPage}

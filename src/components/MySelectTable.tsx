@@ -17,6 +17,8 @@
 //      overrideClass_Search, overrideClass_Dropdown — style overrides for each sub-element
 //      (the main dropdown element itself always uses MyDropdown_dftClass, merged with
 //      overrideClass_Dropdown)
+//      overrideClass            — the standard override name, for the dropdown; the same element as
+//                                 overrideClass_Dropdown, which wins if both are set
 //      includeBlank             — prepends a blank option; defaults to false
 //
 //  2) NOTES
@@ -35,6 +37,8 @@
 //                 already-selected value; now guarded by hasRealOptions
 //    2026-12-19 — includeBlank false: a selectedOption matching no (filtered) option is now set to
 //                 the first option, instead of the browser showing it while state kept the old value
+//    2027-01-02 — added overrideClass prop; with a single option the label no longer points at a
+//                 control that isn't shown
 //==============================================================================================
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
@@ -66,6 +70,7 @@ type SelectTableProps = {
   overrideClass_Label?: string
   overrideClass_Search?: string
   overrideClass_Dropdown?: string
+  overrideClass?: string
   includeBlank?: boolean
 }
 
@@ -87,6 +92,7 @@ export default function MySelectTable<T extends string, U extends string>({
   overrideClass_Label = '',
   overrideClass_Search = '',
   overrideClass_Dropdown = '',
+  overrideClass = '',
   includeBlank = false
 }: SelectTableProps) {
   //----------------------------------------------------------------------------------------------
@@ -121,7 +127,8 @@ export default function MySelectTable<T extends string, U extends string>({
   //----------------------------------------------------------------------------------------------
   const className_Label = myMergeClasses(defaultClass_Label, overrideClass_Label)
   const className_Search = myMergeClasses(defaultClass_Search, overrideClass_Search)
-  const className_Dropdown = myMergeClasses(MyDropdown_dftClass, overrideClass_Dropdown)
+  const className_DropdownBase = myMergeClasses(MyDropdown_dftClass, overrideClass)
+  const className_Dropdown = myMergeClasses(className_DropdownBase, overrideClass_Dropdown)
 
   //----------------------------------------------------------------------------------------------
   //  Filter Options - If there's only one option, set it as the selected option
@@ -273,9 +280,9 @@ export default function MySelectTable<T extends string, U extends string>({
     return (
       <div className='font-medium'>
         {label && (
-          <label className={className_Label} htmlFor={name}>
+          <span className={className_Label}>
             {label}
-          </label>
+          </span>
         )}
         <p className={className_Dropdown}>{singleOption.label}</p>
       </div>

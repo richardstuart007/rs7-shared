@@ -36,7 +36,7 @@ node -e "const p = require('./node_modules/rs7-shared/package.json'); console.lo
 Add the following to every consuming project's `devDependencies`:
 
 ```json
-"@types/pg": "8.20.0"
+"@types/pg": "8.23.1"
 ```
 
 **Why:** `rs7-shared` uses the `pg` library for Postgres connections. Its source file `src/tables/db.ts` imports from `pg`. TypeScript resolves type declarations from `node_modules` in the consuming project — the `@types/pg` `devDependency` inside `rs7-shared` is not installed when the package is consumed, so without this entry the production build fails with:
@@ -54,6 +54,12 @@ This error only appears on production builds (e.g. Vercel) because local dev may
 **Projects with a database:** Run `scripts/schema.sql` (rs7-shared's own single source of truth
 for its `x`-prefixed tables) once in every database (local, dev, prod). This creates the
 `xlg_logging` table that all logging writes to — see that file for the exact column definitions.
+
+**The file can only be run as a whole on a database that has none of its tables.** Its `CREATE TABLE`
+statements have no `IF NOT EXISTS`, so on a database that already has `xlg_logging` run only the
+statements for the table you need. It also creates `xrtg_routing` (only used for multi-database
+routing, §2a) and `ttst_test` (only used by rs7-shared's own routing test page); a consuming project
+can leave both out.
 
 **Existing project already has `xlg_logging` without `lg_dbkey`?** Postgres has no `ALTER TABLE`
 column-position support, so adding it *before* `lg_table` (to match the column order above) needs
@@ -79,7 +85,8 @@ needs to change, routing is resolved automatically inside `db.ts` based on the t
    env var name, not an abstract key, so pick something you'll recognize later.
 2. Create the routing control table (`xrtg_routing`) in your **primary** database only (it must
    always live there — a query has to know where to look up routing before it can route anything)
-   by running `scripts/schema.sql` there, same as any other `rs7-shared`-owned table.
+   by running the `xrtg_routing` statements from `scripts/schema.sql` there. Don't run the whole file
+   again: it stops with an error because `xlg_logging` already exists.
 3. Create the table you're relocating in the **secondary** database (not primary) — it's a genuine
    physical relocation, so the table shouldn't exist in both places.
 4. Insert one row per relocated table: `rtg_table` = the table name, `rtg_dbkey` = the env var name
@@ -99,9 +106,10 @@ import OwnerRoutingMaintenance from 'rs7-shared/OwnerRoutingMaintenance'
 // ...
 { label: 'Routing Maintenance', content: <OwnerRoutingMaintenance /> }
 ```
-(`rs7-shared`'s own `/owner` page also has a "Routing Test" tab, `OwnerRoutingTest.tsx`, that
-exercises `ttst_test` to verify routing actually reaches the right database — that one is
-internal-only and not exported, same as the Components tab.)
+(`rs7-shared`'s own dev app also has a Routing Test page at `/test/routing-test`,
+`OwnerRoutingTest.tsx`, that exercises `ttst_test` to verify routing actually reaches the right
+database — that one is internal-only and not exported, same as the Components demo page at
+`/test/components`.)
 
 **Behavior:** see `src/tables/db.ts`'s `routingMapPromise`/`getRoutingMap`/`resolveDbKey` for the
 caching and no-project-forced-to-opt-in fallback behavior.
@@ -122,7 +130,9 @@ each side separately (each from its own database) and merge in application code.
 | `POSTGRES_URL<suffix>` (e.g. `POSTGRES_URL1`) | No | Additional database connection string(s) for multi-database routing — see §2a |
 | `NEXT_PUBLIC_APPENV_LOG_I` | No | Set to `'false'` to suppress `'I'` severity log entries |
 | `NEXT_PUBLIC_APPENV_LOG_D` | No | Set to `'false'` to suppress `'D'` (development) severity log entries |
-| `NEXT_PUBLIC_APPENV_ISDEV` | No | Set to `'true'` to show a dev/environment badge in the UI |
+| `NEXT_PUBLIC_APPENV_ISDEV` | For `/owner` | Must be `'true'` for the owner pages to work: otherwise `OwnerLayout` shows nothing and redirects to `/`, and `DevLayoutHeader` shows nothing |
+| `NEXT_PUBLIC_APPENV_DBHANDLER` | No | Set to `'VERCEL_PG'` to connect through Neon's serverless pool (production on Vercel); anything else, or leaving it out, uses a plain `pg` connection |
+| `POSTGRES_DATABASE_LOCATION` | No | Text for `DevLayoutHeader`'s database badge — see §8 |
 
 ---
 
@@ -148,7 +158,12 @@ export default function LoggingPage() {
 }
 ```
 
-No props required. Displays `xlg_logging` with filters for level, severity, dbKey (dropdown — only present if using multi-database routing, see §2a), table, isupdate, caller, function name, message, SQL, and SQL params. Click a row to see the full message plus the raw SQL, bound params, and a pgAdmin4-ready readable SQL string in a detail popup.
+No props required. Displays `xlg_logging` with filters for level, severity, dbKey (dropdown, always shown; only useful with multi-database routing, see §2a), table, isupdate, caller, function name, message, SQL, and SQL params. Click a row to see the full message plus the raw SQL, bound params, and a pgAdmin4-ready readable SQL string in a detail popup.
+
+The page also has a **Truncate Logging** button, which empties `xlg_logging` after a confirmation.
+
+Optional props: `initialRows` and `initialTotalPages` — a first page already fetched on the server, to
+avoid a brief loading flash.
 
 ### Coding convention
 
@@ -174,7 +189,10 @@ it called.
 Every function's own header comment (in its source file, under `src/tables/tableGeneric/` or
 `src/tables/tableGeneric/table_pages/`) documents its full `Params:`/`Returns:` shape — read that
 for exact usage rather than looking for a code example here. Import each by name, e.g.
-`import { table_fetch } from 'rs7-shared/table_fetch'`.
+`import { table_fetch } from 'rs7-shared/table_fetch'`. The function and its path have the same name,
+except for the two sequence functions:
+`import { table_seqGet } from 'rs7-shared/table_seq_get'` and
+`import { table_seqReset } from 'rs7-shared/table_seq_reset'`.
 
 | Function | Purpose |
 |---|---|
@@ -184,10 +202,10 @@ for exact usage rather than looking for a code example here. Import each by name
 | `table_upsert` | `INSERT ... ON CONFLICT ... DO UPDATE` (or `DO NOTHING`) |
 | `table_update` | UPDATE rows matching a WHERE |
 | `table_delete` | DELETE rows matching a WHERE |
-| `table_check` | Check whether any row matches, across one or more table/WHERE pairs |
+| `table_check` | Check whether any row matches, across one or more table/WHERE pairs. Takes **positional args** (`tableColumnValuePairs`, `caller`, …), not an options object |
 | `table_count` | `COUNT(*)`, with optional WHERE |
 | `table_seqGet` / `table_seqReset` | Inspect / fix up a table's identity sequence |
-| `table_drop` / `table_truncate` / `table_duplicate` / `table_copy_data` | Schema/admin operations — destructive, admin tooling only (e.g. next-dbadmin), not ordinary app request paths. `table_drop`/`table_truncate` take **positional args**, not an options object |
+| `table_drop` / `table_truncate` / `table_duplicate` / `table_copy_data` | Schema/admin operations — destructive, admin tooling only (e.g. rs7-dbadmin), not ordinary app request paths. `table_drop`/`table_truncate` take **positional args**, not an options object |
 | `table_query` | Raw parameterized SQL — for anything `table_fetch` can't express: multi-table JOINs, LATERAL subqueries, `json_agg`, `ON CONFLICT DO UPDATE SET col = col + 1`, `COALESCE` in SET clauses |
 | `fetchFiltered` / `fetchTotalPages` / `fetchTotalRows` | Paginated filtered SELECT, plus page count / actual row count |
 
@@ -196,17 +214,24 @@ A few things that span more than one function's own source, so they're worth sta
 - **`table_fetch_join`'s joined tables must all live in the same physical database** — see §2a's
   no-cross-database-join note.
 - **`table_copy_data` cannot copy across two physical databases** either — same constraint, see §2a.
-- **`table_query` with `isupdate: true`, and `table_truncate`/`table_copy_data`, do not clear the
+- **`table_query` with `isupdate: true`, and `table_truncate`/`table_copy_data`/`table_drop`, do not clear the
   affected table's cache entries automatically** — call `cache_clearTable(table, caller)`
   explicitly afterward (see §6).
 - **Always use `fetchFiltered`/`fetchTotalPages`/`fetchTotalRows` — never fetch a whole table and
   paginate/filter it client-side.** A pagination UI (page numbers, rows-per-page dropdown) can look
   complete while the underlying query still loads every row — the UI looking right doesn't mean the
-  query is right. *Real incident:* next-bridge's Home page had a fully-wired pagination UI sitting
+  query is right. *Real incident:* rs7-bridge-tracker's Home page had a fully-wired pagination UI sitting
   on top of an unbounded `table_query`/`table_fetch` call, silently loading 11,000+ and 14,000+ row
   tables into the browser on every page view. For a complete, currently-working reference to model
-  a new paginated list on, see chess's `src/lib/actions/games.ts`
+  a new paginated list on, see rs7-chess's `src/lib/actions/games.ts`
   (`fetchFilteredGames`/`getGamesPageCount`) and `src/ui/games/GameList.tsx`.
+- **`LIKE` and `NOT LIKE` work differently in the two families:**
+  - `fetchFiltered` / `fetchTotalPages` / `fetchTotalRows`: "contains, in any case". Pass the plain text
+    (`value: 'smith'`); the `%` signs are added for you.
+  - `table_fetch`, `table_fetch_join`, `table_count`, `table_check`, `table_delete`: plain Postgres
+    `LIKE`. It is case-sensitive, and without your own `%` signs it only matches the whole value.
+- **`table_update`'s WHERE only matches equal values** — it has no operators. Use `table_query` for
+  anything else.
 - **Filtering a `text[]` array column:** the standard `Comparison_operator` list (`=`, `<>`, `LIKE`,
   `NOT LIKE`, `>`, `>=`, `<`, `<=`, `IN`, `NOT IN`, `IS NULL`, `IS NOT NULL`) only compares scalar
   values — none can express "this array column contains one of these values." Use
@@ -218,6 +243,20 @@ A few things that span more than one function's own source, so they're worth sta
   (`totalPages * rowsPerPage`), which overstates a partially-filled last page. Use `fetchTotalRows`
   (same `table`/`joins`/`filters` shape as `fetchTotalPages`, no `items_per_page`) and pass its
   result through as `totalRows`.
+
+### Supporting exports
+
+Used inside the functions above and importable on their own. Look here before writing one.
+
+| Import | What it gives |
+|---|---|
+| `rs7-shared/table_comparison_values` | `Comparison_values` — operator choices as `{ optionLabel, optionValue }`, for a dropdown; also the `Comparison_operator` type |
+| `rs7-shared/page_constants` | `ITEMS_PER_PAGE` (10), the default page size |
+| `rs7-shared/buildSql_Readable` | Fills the `$1`, `$2`… placeholders in with their values, for display and logging only — never run the result |
+| `rs7-shared/buildSql_Placeholders` | Builds the parameterized SELECT that `table_fetch` runs |
+| `rs7-shared/buildSqlQuery` | Builds the base query and WHERE that `fetchFiltered` and the totals run |
+| `rs7-shared/tableFetchUtils` | The shared code behind `fetchFiltered` and the totals. Use those instead: these **throw** on failure rather than returning a `TableResult` |
+| `rs7-shared/db` | `sql()`, the database connection, and `resolveDbKey(table)`, which database a table is in. App code uses the `table_` functions, never `sql()` |
 
 ---
 
@@ -232,6 +271,12 @@ The cache is a server-side in-memory store keyed by SQL string. It is automatica
 | `table_query` (with `isupdate: true`) | Executes raw SQL writes — bypasses the cache entirely rather than clearing it |
 | `table_truncate` | Removes all rows but does not clear cache entries for that table |
 | `table_copy_data` | Inserts rows into `table_to` without clearing its cache entries |
+| `table_drop` | Drops the table without clearing its cache entries |
+
+**`skipCache: true` means something different on a write.** On a read it means "get live data". On
+`table_write`, `table_update`, `table_upsert` and `table_delete` it means "**don't clear the cache**
+afterwards", so later reads can return old data. Leave it out of writes unless you clear the cache
+yourself.
 
 ```ts
 import { cache_clearAll, cache_clearUser, cache_clearTable } from 'rs7-shared/userCache_store'
@@ -240,6 +285,10 @@ cache_clearAll('myFunction')           // clear entire cache
 cache_clearUser(userId, 'myFunction')  // clear entries containing a userId
 cache_clearTable('my_table', 'myFunction') // clear entries for a table
 ```
+
+`rs7-shared/cache_actions` has server actions that a client component can call: `cacheAction_clearAll`,
+`cacheAction_deleteEntry`, `cacheAction_getEntries` and `cacheAction_getEntryData`. `OwnerTableCache`
+is built on them.
 
 Display the cache contents:
 ```tsx
@@ -273,20 +322,22 @@ All are React client components. Import individually.
 | `rs7-shared/MyTab` | Single tab button — `underline` or `pill` variant, active state controlled by the caller; `disabled` fades it and shows the not-allowed cursor automatically |
 | `rs7-shared/MyTextarea` | Textarea; `disabled` fades it and shows the not-allowed cursor automatically |
 | `rs7-shared/MyCheckbox` | Multi-select checkbox group with search, sort, min/max |
-| `rs7-shared/MyToggle` | Toggle switch; `disabled` fades it and shows the not-allowed cursor automatically |
+| `rs7-shared/MyToggle` | Toggle switch; `disabled` fades it and shows the not-allowed cursor automatically. A separate label needs `htmlFor='checkbox_<inputName>'`: the id `inputName` itself belongs to a hidden field |
 | `rs7-shared/MyColumnPicker` | "Columns" button and popup for choosing which columns a table shows — see usage below |
 | `rs7-shared/useHiddenColumns` | Remembers one table's hidden columns in localStorage, for `MyColumnPicker` — see usage below |
 | `rs7-shared/MyConfirmDialog` | Confirmation modal |
 | `rs7-shared/MyPagination` | Pagination controls |
 | `rs7-shared/MyPaginationFooter` | `MySelectRows` + `MyPagination` combined in one row — preferred over placing them separately |
-| `rs7-shared/MyLink` | Styled Next.js anchor |
+| `rs7-shared/MyLink` | Styled Next.js anchor. `href` is an **object**, not a string: `{ reference, pathname, segment?, query? }`. The address is built from `pathname` and `query` only; `reference` and `segment` are accepted but not used, so put the full path in `pathname` |
 | `rs7-shared/MyPopup` | Popup overlay |
-| `rs7-shared/MyHelp` | Help button with popover — pass `items` (structured heading+body) or `text` (plain string, supports newlines) |
+| `rs7-shared/MyHelp` | Help button with popover — pass `items` (structured heading+body) or `text` (plain string, supports newlines). The panel is positioned against the nearest `position:relative` ancestor, so put it inside one (e.g. `<div className='relative'>`) |
 | `rs7-shared/MyHelpField` | Hover tooltip `?` icon for inline field hints — pass `text` string |
 | `rs7-shared/MyHelpStep` | Wide structured help popover for pipeline/process steps — pass `title`, `input[]`, `processing`, `output[]`, optional `consumers[]` and `label`. Renders an Input / Processing / Output / Consumers table. Anchors to the nearest `position:relative` ancestor. |
-| `rs7-shared/MyHourGlass` | Loading spinner |
+| `rs7-shared/MyHourGlass` | Loading spinner — stands still until the project defines `animate-flip`, see "the hourglass animation" below |
 | `rs7-shared/MyLoadingMessage` | Loading text |
 | `rs7-shared/MyBox` | Styled container box |
+| `rs7-shared/MyMergeClasses` | `myMergeClasses(defaultClass, overrideClass)` — merges Tailwind classes, the override winning; for a project's own components |
+| `rs7-shared/widthUtils` | `getWidthNumber()` — the window width as 1 (under 768px) to 5 (1536px and over); browser only |
 
 ### MyBackHomeNav — replacing hardcoded back buttons
 
@@ -323,7 +374,7 @@ Both functions' own header comments (`src/components/useBackNav.ts`) document th
 Two things worth knowing that aren't visible from that file alone:
 - This only tracks the return *path*; it does not persist page content (filters, pagination,
   selected/highlighted row) — that remains the consuming project's own state, restored however
-  suits that page's own shape (see `PlayerPageClient` in next-bridge for an existing hand-rolled
+  suits that page's own shape (see `PlayerPageClient` in rs7-bridge-tracker for an existing hand-rolled
   example of that pattern).
 - Pages under `/owner` should **not** use this — `OwnerLayout` already supplies its own back link
   automatically for that tree (see the `MyBackHomeNav` note above).
@@ -485,17 +536,56 @@ export function PlayersTable({ players }: { players: Player[] }) {
 - **Not `MySelectMulti`.** Its `untickFromAll` mode suits a short "what to show" list, but always
   keeps at least one item ticked and can't show which columns have a filter on.
 
-Every component's default Tailwind classes live centrally in `rs7-shared/constants` (named
-`ComponentName_constantName`, e.g. `MyButton_dftClass`) rather than in the component's own module —
-this is where the actual default styling is defined and reviewable, even though it's referenced
-internally rather than passed as a prop. Callers customize per-instance via `overrideClass`, merged
-against that constant with `myMergeClasses`.
+### Changing how a component looks
+
+Every component's default Tailwind classes live centrally in `rs7-shared/constants` rather than in the
+component's own module. The names lead back to the component: `<Component>_dftClass` is the base style
+that `overrideClass` is merged over (`MyButton_dftClass`), and a default for one prop is
+`<Component>_<propName>` (`MyPopup_contentClass` for `MyPopup`'s `contentClass`). Older ones have an
+extra `Dft` (`MyPopup_overlayDftClass` for `overlayClass`).
+
+- **`overrideClass`** (and props with `overrideClass` or `merge` in their name) is **merged**: each class
+  you pass replaces the default that sets the same thing, and the other defaults stay.
+- **Other `…Class` props** (`labelClass`, `containerClass`, `contentClass`, …) **replace** the whole
+  default. To change one thing, start from the constant's value.
+
+**How the merge works:** `myMergeClasses` uses the `tailwind-merge` package (since 2027-01-02). Before
+that, some overrides removed an unrelated default or were ignored, so a project may see an override it
+already had start to work. `tailwind-merge` knows Tailwind's own classes plus `text-xxs`, `text-xxx` and
+`animate-flip`. It takes any other custom text size for a colour, so that size would remove the default
+text colour; pass the colour as well.
+
+**Props for the parts inside a component** (added 2027-01-02, all optional; the defaults are unchanged):
+
+| Component | Prop | Changes |
+|---|---|---|
+| `MyConfirmDialog` | `overrideClass` | The dialog box, e.g. `max-w-2xl` for a wider one (merged) |
+| | `contentClass`, `buttonRowClass` | The area around the text; the row of buttons |
+| `MyPopup` | `contentClass` | The area around the contents, including the gap above them |
+| `MyLoadingMessage` | `hourGlassOverrideClass` | The hourglass, e.g. `text-base md:text-base` for a small one (merged) |
+| `MyCheckbox` | `overrideClass` | The box around the options (merged) |
+| | `resortRowClass`, `resortButtonClass` | The row holding the re-sort button; the button itself |
+| `MySelectTable` | `overrideClass` | The dropdown (merged) |
+| `MyHelpStep` | `headerClass`, `tableContainerClass`, `labelCellClass`, `valueCellClass`, `rowBorderClass` | The heading row; the box round the table; left cells; right cells; the line between rows |
+| `MyPaginationFooter` | `paginationContainerClass` | Where the page numbers sit. Keep `min-w-0 overflow-x-auto` in it |
+| `MySelectMulti` | `selectedDividerClass` | The line between ticked and unticked items |
+| `MySelect` | `controlClass` | The wrapper round the search box and the list, including the gap |
+| `OwnerPage` | `navClass`, `contentClass` | The tab bar; the area below it |
+| `DevLayoutHeader` | `containerClass` | The top bar |
+| `OwnerTableCache` | `filterKeyClass` | The key filter box (800px wide by default) |
+
+`MyCheckbox` and `MySelectTable` still accept their older `overrideClass_…` and `defaultClass_…` props. If
+both are set, `overrideClass_Container` / `overrideClass_Dropdown` wins over `overrideClass`.
+
+**Ids:** `MySelect`, `MySelectMulti` and `MySelectRows` with a label but no `id` get a unique generated
+one. Pass `id` if anything else needs to refer to the control; don't rely on the label text, which was
+used before 2027-01-02.
 
 **`overrideClass` gotcha — responsive defaults need every variant repeated.** `myMergeClasses`
 only replaces a default token with an override that shares the exact same variant prefix — a bare
 override never touches a `md:`-prefixed default, only the unqualified base token. `MyButton`,
-`MyInput`, `MySelect`, and `MyLink` all default to `'h-6 md:h-8'` (two independent
-tokens, not one). Passing `overrideClass="h-6"` replaces only the base `h-6`; `md:h-8` survives
+`MyInput`, `MyInputNumeric`, `MySelect`, `MySelectMulti`, `MySelectTable` and `MyLink` all default to
+`'h-6 md:h-8'` (two independent tokens, not one). Passing `overrideClass="h-6"` replaces only the base `h-6`; `md:h-8` survives
 untouched and still applies at the `md:` breakpoint and up. To force one fixed height across all
 breakpoints, repeat both variants: `overrideClass="h-6 md:h-6"`. This is intentional
 `myMergeClasses` behavior (it's what lets a caller override just the mobile size while keeping a
@@ -504,8 +594,15 @@ bare override fully replaces it.
 
 Each component's own header comment (in its source file, under `src/components/`) documents its
 full `Params:`/`Returns:` shape and, where the component has real behavioral depth beyond a plain
-prop list, a second header with that detail. Import each by name, e.g.
-`import { MyButton } from 'rs7-shared/MyButton'`.
+prop list, a second header with that detail.
+
+**Importing.** Most are named exports: `import { MyButton } from 'rs7-shared/MyButton'`. These are
+default exports, imported **without** braces: `import MySelect from 'rs7-shared/MySelect'`:
+
+- `MyBox`, `MyCheckbox`, `MyPagination`, `MyPaginationFooter`, `MyPopup`, `MySelect`, `MySelectMulti`,
+  `MySelectRows`, `MySelectTable`
+- `OwnerLayout`, `OwnerPage`, `OwnerTableLogging`, `OwnerTableCache`, `OwnerTableSessionStorage`,
+  `OwnerRoutingMaintenance` (but `DevLayoutHeader` is a named export)
 
 | Component | Purpose |
 |---|---|
@@ -583,6 +680,22 @@ particular project.
 }
 ```
 
+### Tailwind v4 — the hourglass animation
+
+`MyHourGlass` (also inside `MyLoadingMessage`) uses the class `animate-flip`, which Tailwind doesn't have.
+Add this to the consuming project's `globals.css`, or the hourglass stands still:
+
+```css
+@theme {
+  --animate-flip: flip 2s ease-in-out infinite;
+
+  @keyframes flip {
+    0%, 50% { transform: rotate(0deg); }
+    100% { transform: rotate(180deg); }
+  }
+}
+```
+
 ---
 
 ## 8. Owner Route (`/owner`)
@@ -592,6 +705,10 @@ Each consuming project builds its own `/owner` page. `rs7-shared` provides the l
 ### Standard layout (`src/app/owner/layout.tsx`)
 
 All consuming projects must use `OwnerLayout` from rs7-shared. This gives the standard `px-6 py-4 bg-green-100` container, the sessionStorage back-link, and a Home link (`/`) — matching the appearance of the rs7-shared dev UI. When the back-link would already point to `/`, only the Home link is shown to avoid a duplicate. Do **not** write a custom layout.
+
+Both links need a page to go back to. Opening `/owner` directly (typing the address, or a bookmark) shows
+neither; they appear when `/owner` was reached through `DevLayoutHeader`'s Owner link, and always on the
+pages under `/owner`. The layout works only with `NEXT_PUBLIC_APPENV_ISDEV` set to `'true'` (§3).
 
 ```tsx
 import OwnerLayout from 'rs7-shared/OwnerLayout'
@@ -643,8 +760,8 @@ whatever keys that project writes itself. rs7-shared writes its own keys under
 `SessionStorageKeyPrefixShared` (`'rs7_shr_'`) automatically and transparently — existing call
 sites (`useBackNav('myKey')`, `persistKey='owner-main'`, etc.) don't change, the prefix is applied
 internally. A consuming project that wants its **own** sessionStorage keys visible in this same tab
-should adopt its own `rs7_<code>_` sub-prefix for them (e.g. `rs7_br_` for next-bridge, `rs7_ch_`
-for chess) — since that also starts with the umbrella `rs7_`, it's picked up automatically with no
+should adopt its own `rs7_<code>_` sub-prefix for them (e.g. `rs7_br_` for rs7-bridge-tracker, `rs7_ch_`
+for rs7-chess) — since that also starts with the umbrella `rs7_`, it's picked up automatically with no
 extra configuration or props. A project that doesn't adopt the convention simply won't see its own
 keys here — nothing else changes.
 
@@ -668,7 +785,7 @@ string, unique per `OwnerPage` instance) to have `OwnerPage` remember the active
 
 This only covers `OwnerPage`'s own tab state. Filters, pagination, and which row was last
 selected/highlighted are not covered — that's page content, owned by the consuming project's own
-state, the same as it always has been (see `useBackNav` below for the one piece — the return
+state, the same as it always has been (see `useBackNav` above, in §7, for the one piece — the return
 path — that rs7-shared does provide for that scenario).
 
 ### Projects with additional tabs (e.g. Tools)
@@ -707,11 +824,11 @@ wanted):
 
 | Import | Requires DB | Description |
 |---|---|---|
-| `rs7-shared/OwnerLayout` | No | Standard layout shell: `px-6 py-4 bg-green-100` + sessionStorage back-link + Home link (back link is suppressed when it already points to `/`) |
+| `rs7-shared/OwnerLayout` | No | Standard layout shell: `px-6 py-4 bg-green-100` + sessionStorage back-link + Home link (back link is suppressed when it already points to `/`; neither shows when `/owner` is opened directly) |
 | `rs7-shared/OwnerPage` | No | Tab bar chrome — pass `tabs: { label, content }[]` |
 | `rs7-shared/OwnerTableLogging` | Yes | Paginated, filterable view of `xlg_logging` |
 | `rs7-shared/OwnerTableCache` | Yes | Inspector for the server-side cache |
-| `rs7-shared/OwnerTableSessionStorage` | No | Display + delete/clear-all for the current tab's `rs7_`-prefixed browser `sessionStorage` entries — see "Session Storage tab" below |
+| `rs7-shared/OwnerTableSessionStorage` | No | Display + delete/clear-all for the current tab's `rs7_`-prefixed browser `sessionStorage` entries — see "Session Storage tab" above |
 | `rs7-shared/OwnerRoutingMaintenance` | Yes | Write, edit-in-place, and delete `xrtg_routing` rows — see "Multi-Database Routing" above |
 | `rs7-shared/DevLayoutHeader` | No | Dev-only top nav bar (Owner link + optional extra links + optional DB-location badge) — see below |
 
@@ -724,6 +841,7 @@ key `OwnerLayout` reads, so its back-link works regardless of which page linked 
 |---|---|---|
 | `dbLocation` | `string` | falls back to reading `process.env.POSTGRES_DATABASE_LOCATION` internally if omitted |
 | `extraLinks` | `{ href: string; label: string }[]` | `[]` |
+| `containerClass` | `string` | `DevLayoutHeader_containerClass` |
 
 **`dbLocation`**: pass this explicitly from your own root `layout.tsx` (a server component can read
 `process.env.POSTGRES_DATABASE_LOCATION` directly, no client-bundle exposure needed) rather than
@@ -732,16 +850,15 @@ re-exposes the var via an `env` block the way rs7-shared's own does, which most 
 projects' configs don't.
 
 **`extraLinks`**: defaults to none, so a consuming project gets just the bare "Owner" link. Pass
-your own project-specific `/owner/*` sub-routes here (rs7-shared's own `layout.tsx` passes
-`[{ href: '/owner/components', label: 'Components' }]` as an example) rather than hardcoding pages
-that don't exist in every project.
+your own project-specific `/owner/*` sub-routes here, as in the example below (rs7-shared's own
+`layout.tsx` passes none).
 
 ```tsx
 import { DevLayoutHeader } from 'rs7-shared/DevLayoutHeader'
 
 <DevLayoutHeader
   dbLocation={process.env.POSTGRES_DATABASE_LOCATION}
-  extraLinks={[{ href: '/owner/components', label: 'Components' }]}
+  extraLinks={[{ href: '/owner/tools', label: 'Tools' }]}
 />
 ```
 
@@ -782,15 +899,17 @@ See global `~/.claude/CLAUDE.md`'s Error handling section for the general rule. 
 - Never use `.then()` inside event handlers — use `async` functions instead
 
 ### Layout (consuming project responsibility)
-- **This package provides bare components with no width, height, or scroll opinions**
+- **Components don't decide page layout, but many have a default size.** Buttons, inputs and selects
+  default to a standard height (`h-6 md:h-8`); `MySelect`, `MySelectMulti`, `MySelectTable` and
+  `MyCheckbox` default to 18rem wide (`w-72`). Change either with `overrideClass`
 - The consuming project's page/layout controls all sizing, padding, borders, and scroll behaviour
 - Admin pages: use full viewport width
 - Consumer-facing pages: the consuming project decides appropriate constraints for the device
 
 ### Function comment headers
-See global `~/.claude/CLAUDE.md`'s "Function comment headers" section for the numbered
-`1) DESCRIPTION`/`2) NOTES`/`3) CHANGE HISTORY` convention — nothing about the header shape is
-rs7-shared-specific.
+Not required in a consuming project. rs7-shared's own files have a numbered header
+(`1) DESCRIPTION` / `2) NOTES` / `3) CHANGE HISTORY`): read it for a component's full list of props and
+what changed when.
 
 ### TypeScript
 - Use types exported from `rs7-shared/structures` for shared row types (`table_Logging`, `Filter`, `ColumnValuePair` etc.)
@@ -813,5 +932,5 @@ Use the page or component name as the top-level caller. Pass it through to every
 - Admin pages: always pass `skipCache: true` — admin must see live data
 - After any write/update/delete via `table_write` / `table_update` / `table_upsert` / `table_delete`: cache is cleared automatically
 - `table_query` reads (default, `isupdate` not set) are cached automatically like `table_fetch` — pass `skipCache: true` to bypass
-- After `table_query` with `isupdate: true`, `table_truncate`, or `table_copy_data`: **cache is not cleared automatically** — call `cache_clearTable(tableName, caller)` explicitly
+- After `table_query` with `isupdate: true`, `table_truncate`, `table_copy_data`, or `table_drop`: **cache is not cleared automatically** — call `cache_clearTable(tableName, caller)` explicitly
 - High-frequency queries (e.g. polling, repeated renders): pass `noLog: true` to avoid flooding `xlg_logging` with cache hit/miss entries

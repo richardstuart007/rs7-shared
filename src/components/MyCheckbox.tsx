@@ -14,6 +14,12 @@
 //      defaultClass_CheckboxItem, defaultClass_Checkbox, overrideClass_Label,
 //      overrideClass_Search, overrideClass_Container, overrideClass_CheckboxItem,
 //      overrideClass_Checkbox — style overrides
+//      overrideClass             — the standard override name, for the box around the options; the
+//                                    same element as overrideClass_Container, which wins if both set
+//      resortRowClass            — wrapper around the re-sort button; defaults to
+//                                    MyCheckbox_resortRowClass
+//      resortButtonClass         — re-sort button classes, merged over MyButton's own; defaults to
+//                                    MyCheckbox_resortButtonClass
 //      showSelectedCount         — shows an "N items selected" summary; defaults to true
 //      maxSelections, minSelections — optional selection-count bounds; a violating
 //                                    change is rejected and reported via onError
@@ -27,9 +33,13 @@
 //    sortBy, regardless of check/uncheck order. Hitting minSelections/maxSelections shows an
 //    inline error message below the group (cleared on the next valid change) rather than
 //    blocking silently.
+//
+//  3) CHANGE HISTORY
+//    2027-01-02 — added overrideClass, resortRowClass and resortButtonClass props; the group label now
+//                 names the group for screen readers instead of pointing at an id that didn't exist
 //==============================================================================================
 
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useId } from 'react'
 import { myMergeClasses } from './MyMergeClasses'
 import { MyInput } from './MyInput'
 import { MyButton } from './MyButton'
@@ -38,7 +48,9 @@ import {
   MyCheckbox_searchDftClass,
   MyCheckbox_containerDftClass,
   MyCheckbox_itemDftClass,
-  MyCheckbox_checkboxDftClass
+  MyCheckbox_checkboxDftClass,
+  MyCheckbox_resortRowClass,
+  MyCheckbox_resortButtonClass
 } from '../constants'
 
 //
@@ -61,6 +73,9 @@ type CheckBoxProps = {
   overrideClass_Container?: string
   overrideClass_CheckboxItem?: string
   overrideClass_Checkbox?: string
+  overrideClass?: string
+  resortRowClass?: string
+  resortButtonClass?: string
   showSelectedCount?: boolean
   maxSelections?: number
   minSelections?: number
@@ -86,6 +101,9 @@ export default function MyCheckBox({
   overrideClass_Container = '',
   overrideClass_CheckboxItem = '',
   overrideClass_Checkbox = '',
+  overrideClass = '',
+  resortRowClass = MyCheckbox_resortRowClass,
+  resortButtonClass = MyCheckbox_resortButtonClass,
   showSelectedCount = true,
   maxSelections,
   minSelections,
@@ -99,6 +117,8 @@ export default function MyCheckBox({
   const [searchTerm, setSearchTerm] = useState<string>('')
   const [showSelectedFirst, setShowSelectedFirst] = useState<boolean>(false)
   const [error, setError] = useState<string>('')
+  const labelId = useId()
+  const groupLabelId = label ? labelId : undefined
 
   //----------------------------------------------------------------------------------------------
   //  Notify the caller whenever the validation error is set or cleared
@@ -129,10 +149,10 @@ export default function MyCheckBox({
   //----------------------------------------------------------------------------------------------
   const className_Label = myMergeClasses(defaultClass_Label, overrideClass_Label)
   const className_Search = myMergeClasses(defaultClass_Search, overrideClass_Search)
-  const className_Container = myMergeClasses(defaultClass_Container, overrideClass_Container)
+  const className_ContainerBase = myMergeClasses(defaultClass_Container, overrideClass)
+  const className_Container = myMergeClasses(className_ContainerBase, overrideClass_Container)
   const className_CheckboxItem = myMergeClasses(defaultClass_CheckboxItem, overrideClass_CheckboxItem)
   const className_Checkbox = myMergeClasses(defaultClass_Checkbox, overrideClass_Checkbox)
-  const className_ResortButton = 'text-[10px] px-1 py-0 h-5 bg-green-500 hover:bg-green-600'
 
   //----------------------------------------------------------------------------------------------
   //  filteredOptions - Filters and optionally shows selected first
@@ -216,16 +236,16 @@ export default function MyCheckBox({
       <div className='font-medium'>
         {/* Label */}
         {label && (
-          <label className={className_Label} htmlFor={name}>
+          <span id={labelId} className={className_Label}>
             {label}
-          </label>
+          </span>
         )}
 
         {/* Resort Button */}
         {showResortButton && (
-          <div className='flex justify-start mb-2'>
+          <div className={resortRowClass}>
             <MyButton
-              overrideClass={className_ResortButton}
+              overrideClass={resortButtonClass}
               onClick={e => {
                 e.preventDefault()
                 setShowSelectedFirst(!showSelectedFirst)
@@ -253,7 +273,7 @@ export default function MyCheckBox({
         {renderHiddenInputs()}
 
         {/* Checkbox Group */}
-        <div className={className_Container}>
+        <div role='group' aria-labelledby={groupLabelId} className={className_Container}>
           {hasFilteredOptions &&
             filteredOptions.map(option => (
               <label key={option.value} className={className_CheckboxItem}>

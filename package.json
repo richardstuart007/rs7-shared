@@ -1,6 +1,6 @@
 {
   "name": "rs7-shared",
-  "version": "2.1.107",
+  "version": "2.1.108",
   "description": "Shared Next.js package — DB access, UI components, caching, admin panels, and schema tools",
   "private": true,
   "scripts": {
@@ -11,11 +11,11 @@
   "dependencies": {
     "@heroicons/react": "2.2.0",
     "@neondatabase/serverless": "1.2.2",
-    "clsx": "2.1.1",
     "csv-parser": "3.2.1",
     "nuqs": "2.10.1",
     "pg": "8.23.1",
-    "postcss": "8.5.34"
+    "postcss": "8.5.34",
+    "tailwind-merge": "3.7.3"
   },
   "devDependencies": {
     "@tailwindcss/forms": "0.5.11",
@@ -27,7 +27,7 @@
     "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "semver": "7.8.5",
+    "semver": "7.8.6",
     "tailwindcss": "4.3.5",
     "tsx": "4.23.15",
     "typescript": "6.0.3"
@@ -48,7 +48,7 @@
     "./MyCheckbox": "./src/components/MyCheckbox.tsx",
     "./MyColumnPicker": "./src/components/MyColumnPicker.tsx",
     "./useHiddenColumns": "./src/components/useHiddenColumns.ts",
-    "./MyConfirmDialog":"./src/components/MyConfirmDialog.tsx",
+    "./MyConfirmDialog": "./src/components/MyConfirmDialog.tsx",
     "./MyHourGlass": "./src/components/MyHourGlass.tsx",
     "./MyInput": "./src/components/MyInput.tsx",
     "./MyInputNumeric": "./src/components/MyInputNumeric.tsx",

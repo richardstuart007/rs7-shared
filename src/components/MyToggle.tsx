@@ -13,6 +13,10 @@
 //      disabled      — fades the switch with the not-allowed cursor (part of ...rest)
 //      ...rest       — all other standard <input> attributes, passed through to the checkbox
 //
+//  2) NOTES
+//    inputName is the id of the hidden input. The visible checkbox's id is `checkbox_<inputName>`,
+//    so a separate label needs htmlFor={`checkbox_${inputName}`}.
+//
 //  3) CHANGE HISTORY
 //    2026-12-25 — a disabled toggle is now faded with the not-allowed cursor (peer-disabled:
 //                 classes in MyToggle_dftClass)

@@ -4,6 +4,13 @@
 //  1) DESCRIPTION
 //    OwnerTableCache — paginated, filterable inspector for the userCache_store, with
 //    per-row detail popup, delete, and clear-all
+//
+//    Parameters:
+//      filterKeyClass — key filter box classes, merged over MyInput's own; defaults to
+//                       OwnerTableCache_filterKeyClass
+//
+//  3) CHANGE HISTORY
+//    2027-01-02 — added filterKeyClass prop
 //==============================================================================================
 
 import { useState, useEffect, useRef } from 'react'
@@ -23,12 +30,15 @@ import {
   OwnerTableCache_tablesBadgeVisibleCount,
   OwnerTableCache_filterDebounceMs,
   OwnerTableCache_maxDisplayRows,
+  OwnerTableCache_filterKeyClass,
   MySelectRows_valueDftShared
 } from '../constants'
 
 type PopupState = { entry: CacheEntryInfo; data: any } | null
 
-export default function OwnerTableCache() {
+type Props = { filterKeyClass?: string }
+
+export default function OwnerTableCache({ filterKeyClass = OwnerTableCache_filterKeyClass }: Props = {}) {
   const functionName = 'OwnerTableCache'
   const [entries, setEntries] = useState<CacheEntryInfo[]>([])
   const [totalCount, setTotalCount] = useState(0)
@@ -126,7 +136,7 @@ export default function OwnerTableCache() {
                   <MyInput
                     id='filter_key'
                     name='filter_key'
-                    overrideClass='w-[800px] font-normal text-xxs'
+                    overrideClass={filterKeyClass}
                     type='text'
                     value={filter_key}
                     onChange={e => setFilter_key(e.target.value)}

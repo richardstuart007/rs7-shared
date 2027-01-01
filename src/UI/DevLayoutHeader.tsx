@@ -10,19 +10,28 @@
 //                   omitted (only readable client-side in this package's own next.config.mjs —
 //                   pass explicitly from a consuming project)
 //      extraLinks — additional header links, rendered after the Owner link
+//      containerClass — header bar classes; defaults to DevLayoutHeader_containerClass
+//
+//  3) CHANGE HISTORY
+//    2027-01-02 — added containerClass prop
 //==============================================================================================
 
 import { usePathname } from 'next/navigation'
-import { SessionStorageKeyPrefixShared } from '../constants'
+import { SessionStorageKeyPrefixShared, DevLayoutHeader_containerClass } from '../constants'
 
 type ExtraLink = { href: string; label: string }
 
 type Props = {
   dbLocation?: string
   extraLinks?: ExtraLink[]
+  containerClass?: string
 }
 
-export function DevLayoutHeader({ dbLocation, extraLinks = [] }: Props = {}) {
+export function DevLayoutHeader({
+  dbLocation,
+  extraLinks = [],
+  containerClass = DevLayoutHeader_containerClass,
+}: Props = {}) {
   const pathname = usePathname()
 
   if (process.env.NEXT_PUBLIC_APPENV_ISDEV !== 'true') return null
@@ -37,7 +46,7 @@ export function DevLayoutHeader({ dbLocation, extraLinks = [] }: Props = {}) {
   const resolvedDbLocation = dbLocation ?? process.env.POSTGRES_DATABASE_LOCATION
 
   return (
-    <header className='flex items-center justify-between border-b border-gray-200 px-4 py-2 text-sm'>
+    <header className={containerClass}>
       <div className='flex items-center gap-4'>
         <a href='/owner' onClick={handleOwnerClick} className='text-gray-600 hover:text-gray-900'>
           Owner

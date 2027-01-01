@@ -1,10 +1,13 @@
 //
 //  Central constants file for rs7-shared. Every shared component's default Tailwind classes
-//  (and any other project-wide tunable value) live here, named `ComponentName_constantName`, so
-//  they're all visible in one place instead of scattered one-per-file. Not part of the package's
-//  public exports map — internal to rs7-shared only; consuming projects override component
-//  appearance via each component's own `defaultClass`/`overrideClass`-style props, not by
-//  importing these directly.
+//  (and any other project-wide tunable value) live here, so they're all visible in one place
+//  instead of scattered one-per-file. Exported as rs7-shared/constants, so renaming one can break
+//  a consuming project; consuming projects normally change a component's appearance through its
+//  own props instead of importing these.
+//
+//  Naming: a prop's default is `<Component>_<propName>`, exactly (MyPopup's contentClass →
+//  MyPopup_contentClass); the base style overrideClass merges over is `<Component>_dftClass`.
+//  Older `..._xxxDftClass` names predate this rule and are deliberately left as they are.
 //
 
 //
@@ -51,6 +54,8 @@ export const MyCheckbox_searchDftClass    = 'px-2 rounded-md border border-blue-
 export const MyCheckbox_containerDftClass = 'border border-blue-500 rounded-md p-2 overflow-y-auto w-72'
 export const MyCheckbox_itemDftClass      = 'flex items-center space-x-2 py-1'
 export const MyCheckbox_checkboxDftClass  = 'h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500'
+export const MyCheckbox_resortRowClass    = 'flex justify-start mb-2'
+export const MyCheckbox_resortButtonClass = 'text-[10px] px-1 py-0 h-5 bg-green-500 hover:bg-green-600'
 
 //
 //  MyColumnPicker — highlightDftClass is also for consuming apps, to put the same colour behind a
@@ -74,6 +79,8 @@ export const MyConfirmDialog_subTitleDftClass      = 'text-sm text-red-600'
 export const MyConfirmDialog_lineDftClass          = 'text-sm text-green-600'
 export const MyConfirmDialog_noButtonDftClass      = 'bg-blue-500 text-white px-4 py-2 rounded-md hover:bg-blue-600 focus:outline-none'
 export const MyConfirmDialog_yesButtonDftClass     = 'bg-red-500 text-white px-4 py-2 rounded-md hover:bg-red-600 focus:outline-none'
+export const MyConfirmDialog_contentClass          = 'text-center mb-4'
+export const MyConfirmDialog_buttonRowClass        = 'flex justify-center space-x-4'
 
 //
 //  MyDropdown
@@ -114,6 +121,11 @@ export const MyHelpStep_buttonDftClass = 'text-xs text-blue-600 hover:text-blue-
 export const MyHelpStep_panelDftClass  = 'absolute z-20 mt-1 p-4 bg-blue-50 border border-blue-200 rounded-md shadow-xl text-xs max-w-xl'
 export const MyHelpStep_closeButtonDftClass = 'ml-4 text-gray-400 hover:text-gray-700 text-base leading-none font-bold'
 export const MyHelpStep_labelColumnDftClass = 'w-24'
+export const MyHelpStep_headerClass = 'flex justify-between items-center mb-3'
+export const MyHelpStep_tableContainerClass = 'bg-white border border-blue-100 rounded'
+export const MyHelpStep_labelCellClass = 'font-semibold text-gray-500 px-3 py-2 whitespace-nowrap'
+export const MyHelpStep_valueCellClass = 'text-gray-700 px-3 py-2'
+export const MyHelpStep_rowBorderClass = 'border-b border-gray-100'
 
 //
 //  MyHourGlass
@@ -195,6 +207,7 @@ export const MyPagination_arrowIconClass = 'w-4'
 //
 export const MyPaginationFooter_dftClass = 'grid grid-cols-[auto_1fr_auto] items-center px-2 py-1 rounded-md bg-yellow-100'
 export const MyPaginationFooter_totalRowsClass = 'flex justify-end text-xs text-gray-700'
+export const MyPaginationFooter_paginationContainerClass = 'flex justify-center min-w-0 overflow-x-auto'
 
 //
 //  MyPopup
@@ -211,6 +224,7 @@ export const MyPopup_dftClass = [
 export const MyPopup_overlayDftClass     = 'fixed inset-0 flex justify-center items-center z-50'
 export const MyPopup_closeButtonDftClass = 'absolute top-3 right-3 text-2xl font-bold text-gray-500 hover:text-gray-800'
 export const MyPopup_closeIconDftClass   = 'h-6 w-6'
+export const MyPopup_contentClass        = 'mt-4'
 
 //
 //  MySelect
@@ -230,6 +244,7 @@ export const MySelect_dftClass = [
 export const MySelect_labelDftClass     = 'font-bold text-xs whitespace-nowrap'
 export const MySelect_containerDftClass = 'flex items-center gap-2'
 export const MySelect_searchDftClass    = 'px-2 rounded-md border border-blue-500 py-[6px] text-xs w-72'
+export const MySelect_controlClass      = 'flex flex-col gap-1'
 
 //
 //  MySelectMulti
@@ -302,6 +317,17 @@ export const MyToggle_dftClass = [
 export const MyToggle_labelDftClass = 'inline-flex items-center cursor-pointer'
 
 //
+//  DevLayoutHeader
+//
+export const DevLayoutHeader_containerClass = 'flex items-center justify-between border-b border-gray-200 px-4 py-2 text-sm'
+
+//
+//  OwnerPage
+//
+export const OwnerPage_navClass     = 'flex gap-6 pt-6 pb-0 border-b border-gray-200 text-sm'
+export const OwnerPage_contentClass = 'pt-4'
+
+//
 //  OwnerSyncVersions
 //
 export const OwnerSyncVersions_npmRegistryFetchTimeoutMs = 5000
@@ -328,7 +354,7 @@ export const OwnerSyncVersions_projects: OwnerSyncVersions_project[] = [
   { name: 'rs7-chess', reinstall: true, sync: true },
   { name: 'rs7-claude-setup', reinstall: true, sync: true },
   { name: 'rs7-infostore', reinstall: true, sync: true },
-  { name: 'rs7-bridge', reinstall: true, sync: true },
+  { name: 'rs7-bridge-tracker', reinstall: true, sync: true },
   { name: 'rs7-bridgeschool', reinstall: true, sync: true },
   { name: 'rs7-dbadmin', reinstall: true, sync: true },
   { name: 'rs7-dashboard', reinstall: true, sync: true },
@@ -342,6 +368,7 @@ export const OwnerSyncVersions_projects: OwnerSyncVersions_project[] = [
 export const OwnerTableCache_tablesBadgeVisibleCount = 3
 export const OwnerTableCache_filterDebounceMs = 2000
 export const OwnerTableCache_maxDisplayRows = 100
+export const OwnerTableCache_filterKeyClass = 'w-[800px] font-normal text-xxs'
 
 //
 //  OwnerTableLogging

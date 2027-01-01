@@ -35,7 +35,7 @@ log row tagged with a shared run id so a UI can group "this run's" rows together
 standalone single-step click still needs its own id rather than silently joining — or polluting —
 whatever run last happened to execute.
 
-**Reference implementation:** `chess/src/lib/actions/pipelineLog.ts` — `resolvePipRunId(pipelineType, forceNew)` / `logPipelineStep(params)` / `getLatestPipelineRuns`. Independently converged on in `next-bridge/src/lib/actions/pipelineLog.ts` — `resolvePipRunId(step, forceNewRun)` / `logPipelineStep(args)` / `startPipelineRun(toDate, truncateStaging)` / `getPipelineRunStatus(runId)`.
+**Reference implementation:** `rs7-chess/src/lib/actions/pipelineLog.ts` — `resolvePipRunId(pipelineType, forceNew)` / `logPipelineStep(params)` / `getLatestPipelineRuns`. Independently converged on in `rs7-bridge-tracker/src/lib/actions/pipelineLog.ts` — `resolvePipRunId(step, forceNewRun)` / `logPipelineStep(args)` / `startPipelineRun(toDate, truncateStaging)` / `getPipelineRunStatus(runId)`.
 
 **Mechanism:**
 - `forceNew=true` → `SELECT COALESCE(MAX(pip_run_id),0)+1 ...` (allocates a fresh run id).
@@ -47,18 +47,18 @@ whatever run last happened to execute.
 - Every log row records `step` / `sub_step` / `step_name` / `run_id` / `input_table+recs` /
   `output_table+recs` / `duration_ms`, so a run's full lineage is reconstructable from
   `tpip_pipelinelog` alone.
-- next-bridge's variant adds `pip_batch` (1-indexed batch number, defaults to 1) and `pip_sub_sub`
-  (per-tracked-entity index) — two extra dimensions chess's schema doesn't need, because
-  next-bridge splits even a single step into several independently-scheduled cron batches (see
-  §2). next-bridge also has an explicit `startPipelineRun()` "start" function (called only by
-  `/api/build/start-run`) rather than chess's "first sub-step call sets forceNewRun itself"
+- rs7-bridge-tracker's variant adds `pip_batch` (1-indexed batch number, defaults to 1) and `pip_sub_sub`
+  (per-tracked-entity index) — two extra dimensions rs7-chess's schema doesn't need, because
+  rs7-bridge-tracker splits even a single step into several independently-scheduled cron batches (see
+  §2). rs7-bridge-tracker also has an explicit `startPipelineRun()` "start" function (called only by
+  `/api/build/start-run`) rather than rs7-chess's "first sub-step call sets forceNewRun itself"
   convention — a cleaner, more explicit variant of the same idea worth preferring in new pipelines.
-- chess's `getLatestPipelineRuns` deliberately shows only the single highest `run_id`'s rows (not
+- rs7-chess's `getLatestPipelineRuns` deliberately shows only the single highest `run_id`'s rows (not
   "latest per step") — a 2026-07-16 decision, since mixing rows from different run ids under one
   "Run #N" header read as misleading even though each row was individually accurate.
 
 **Known gotchas:**
-- next-bridge's `pip_batch = 0` only exists on pre-migration backfilled rows; all new rows are
+- rs7-bridge-tracker's `pip_batch = 0` only exists on pre-migration backfilled rows; all new rows are
   ≥ 1 — don't reuse `0` as a real batch number.
 - A standalone single-step click will show blank/"—" for every other step in a "latest run"
   summary view until the next fully-coordinated run — this is expected, not a bug, given the
@@ -69,10 +69,10 @@ whatever run last happened to execute.
 **Problem it solves:** When a batch pipeline loops over several independent entities (players,
 accounts), giving the *whole batch* one shared run id hides all but the first entity's numbers in
 any UI that shows "latest row per (run_id, step, sub_step)" — a real, previously-shipped bug (see
-chess's global CLAUDE.md, "Mirror an existing pattern instead of designing a new one").
+rs7-chess's global CLAUDE.md, "Mirror an existing pattern instead of designing a new one").
 
-**Reference implementation:** `chess/src/lib/master/masterSync.ts` — `syncMasterGames`, invoked
-once per player from the sequential `for` loop in `chess/src/app/owner/pipelinemastergames/page.tsx` (`handleSync`).
+**Reference implementation:** `rs7-chess/src/lib/master/masterSync.ts` — `syncMasterGames`, invoked
+once per player from the sequential `for` loop in `rs7-chess/src/app/owner/pipelinemastergames/page.tsx` (`handleSync`).
 
 **Mechanism:** The UI loop `await`s `syncMasterGames()` for each tracked player **strictly
 sequentially**, passing the *same* `forceNewRun` value to every call. Because §1.1's allocator
@@ -81,7 +81,7 @@ next player's call begins, sequential awaiting naturally gives player 1 run `N+1
 `N+2`, etc. — each player's own steps land under their own run id, with the player's handle baked
 into `step_name` (e.g. `"magnus: Query chess.com API"`) for readability.
 
-**Contrast — when NOT to do this:** chess's own *regular* games pipeline (`runGameSync` in
+**Contrast — when NOT to do this:** rs7-chess's own *regular* games pipeline (`runGameSync` in
 `sync.ts`) loops over every tracked player but aggregates all of them under **one** shared run id
 (sub-steps represent pipeline *stages*, not per-player slices) — appropriate because that pipeline
 reports batch-level totals, not per-player breakdowns. Choose §1.2 only when a UI genuinely needs
@@ -102,7 +102,7 @@ required.
 easier to debug, re-run, and monitor when each stage writes its own durable table and can be
 re-run in isolation, even at some efficiency cost versus one monolithic pass.
 
-**Reference implementation:** `chess/src/app/owner/pipelinegames/page.tsx` — the games pipeline is
+**Reference implementation:** `rs7-chess/src/app/owner/pipelinegames/page.tsx` — the games pipeline is
 9 top-level steps (Game Sync → Build Position Tree → Sync Position Tree → Purge Stale Positions →
 Evaluate Positions → Update CP Change → Build Habits → Evaluate Game Endings → Deepen Popular
 Positions), each with its own "Run" button and its own persisted output table
@@ -114,7 +114,7 @@ calls each step's own individual handler function in sequence. This guarantees "
 drift from what each individual "Run" button does (see §3).
 
 **Convergent variant — even finer decomposition for platform constraints:**
-`next-bridge`'s `/owner/pipeline` (`PipelineTable.tsx`) has the same one-row-per-step,
+`rs7-bridge-tracker`'s `/owner/pipeline` (`PipelineTable.tsx`) has the same one-row-per-step,
 own-persisted-table, own-Run-button shape (Scrape → Build Sessions → Build Results → Build
 Partners → Player Stats → Partner Stats). Production splits the *scrape* step even further, into
 12 separately-scheduled cron entries (`start-run`, 2× `scrape-akbc-day` batches, 6×
@@ -124,7 +124,7 @@ output, independently resumable" shape. The resumability primitive is `getNextSc
 (`pipelineScrape.ts`): `MAX(se_date)+1` from the **production** `tse_sessions` table (never the
 staging table), so each daily batch naturally resumes where the last one left off.
 
-**Known gotchas:** chess's own outstanding-items list notes that only one pipeline step has been
+**Known gotchas:** rs7-chess's own outstanding-items list notes that only one pipeline step has been
 spot-checked for "does the UI route and the scheduled-cron route stay in sync" (see §3) — the rest
 have not been individually audited. When adding a new step to any pipeline following this pattern,
 audit both call paths for that step specifically, don't assume the pattern's general soundness
@@ -139,7 +139,7 @@ scheduled cron jobs, instead of calling their exact code paths, silently diverge
 behavior (missed logging, missed side effects) in a way that's invisible until specifically
 compared.
 
-**The original incident** (next-bridge, 2026-07-26, documented in the global `~/.claude/CLAUDE.md`):
+**The original incident** (rs7-bridge-tracker, 2026-07-26, documented in the global `~/.claude/CLAUDE.md`):
 `/api/cron/update-sessions` — a manual "whole pipeline" fallback — called `buildAllPartnerStats()`
 directly instead of going through `/api/build/partners`, which is where that step's
 `logPipelineStep` call actually lived, so the manual replica silently skipped that logging every
@@ -147,39 +147,39 @@ run.
 
 **Two valid strengths of the fix, both currently in use:**
 - **(a) Manual button calls the same shared function the cron route calls.**
-  `chess/src/app/api/cron/sync/route.ts` calls `runGameSync()` — the exact same Server Action the
+  `rs7-chess/src/app/api/cron/sync/route.ts` calls `runGameSync()` — the exact same Server Action the
   pipeline UI's own "Run" button calls directly (per that route's own header comment). No parallel
-  "run-all" implementation exists (see §2.1's `handleRunAll`). next-bridge's
+  "run-all" implementation exists (see §2.1's `handleRunAll`). rs7-bridge-tracker's
   `/api/build/partners/route.ts` and `/api/cron/update-sessions/route.ts` both now call
   `buildAllPartnerStats()` and log identically — the original incident is fixed there too, though a
   smaller residual divergence remains (see gotchas).
 - **(b) Manual button reads and replays the actual scheduled-job manifest — strictly stronger.**
-  `next-bridge/src/ui/admin/PipelineTable.tsx`'s "Run All Cron" button (`handleRunFullCron`)
+  `rs7-bridge-tracker/src/ui/admin/PipelineTable.tsx`'s "Run All Cron" button (`handleRunFullCron`)
   computes `CRON_JOBS` as a **direct import of `vercel.json`** (`vercelConfig.crons`) rather than a
   hand-typed mirror list, then `POST`s each `path` verbatim. This cannot drift from the scheduled
   list the way a hand-maintained call list could — a newly-added cron entry is automatically
   included with zero code change to the replica button.
 
-**Reference implementation:** `next-bridge/src/ui/admin/PipelineTable.tsx` (`CRON_JOBS`,
-`handleRunFullCron`) for pattern (b); `chess/src/app/owner/pipelinegames/page.tsx`
+**Reference implementation:** `rs7-bridge-tracker/src/ui/admin/PipelineTable.tsx` (`CRON_JOBS`,
+`handleRunFullCron`) for pattern (b); `rs7-chess/src/app/owner/pipelinegames/page.tsx`
 (`handleRunAll`) for pattern (a). Prefer (b) — reading the real manifest — whenever the scheduled
 jobs are declared in one central config file (e.g. `vercel.json`); fall back to (a) when no such
 central manifest exists.
 
 **Known gotchas:**
-- next-bridge's `update-sessions` route still uses its own local `log()` closure (direct
+- rs7-bridge-tracker's `update-sessions` route still uses its own local `log()` closure (direct
   `write_logging` calls) rather than the shared `cronStart`/`cronEnd`/`cronFail` boundary-logging
   helper (`cronTrace.ts`) that `/api/build/partners` uses — functionally similar, not
   byte-identical. `update-sessions` is deliberately kept alive for `CRON_SECRET` curl /
   `npm run localprod` catch-up use, so this is a residual inconsistency worth closing but not
   urgent.
-- `next-bridge/src/lib/actions/cronTrace.ts` is explicitly marked temporary scaffolding in its own
+- `rs7-bridge-tracker/src/lib/actions/cronTrace.ts` is explicitly marked temporary scaffolding in its own
   file header ("part of the bring-up trace logging for the split-cron rollout... remove once the
   new cron model is proven") — don't treat it as settled permanent infrastructure without checking
-  whether it's still present. chess's analogous `src/lib/logStep.ts` (`logStart`/`logEnd`) is
+  whether it's still present. rs7-chess's analogous `src/lib/logStep.ts` (`logStart`/`logEnd`) is
   permanent, pervasive (every pipeline function, not just cron-triggered ones), and additionally
   carries a call-hierarchy `level` parameter for tracing depth that `cronTrace.ts` lacks — prefer
-  chess's shape as the reference if this is ever generalized into a shared boundary-logging helper.
+  rs7-chess's shape as the reference if this is ever generalized into a shared boundary-logging helper.
 
 ---
 
@@ -189,17 +189,17 @@ central manifest exists.
 raw/staging table that gets truncated or archived for storage reasons, every truncation makes the
 sync think there's no history and re-fetches everything from scratch.
 
-**Reference implementation:** `chess/src/lib/actions/players.ts` —
+**Reference implementation:** `rs7-chess/src/lib/actions/players.ts` —
 `getPlayerLastSyncedEndTime()` / `markPlayerSynced()`, read/written by
-`chess/src/lib/actions/sync.ts`'s `runGameSync`. Independently mirrored in
-`next-bridge/src/lib/actions/pipelineScrape.ts` — `getNextScrapeDay()`.
+`rs7-chess/src/lib/actions/sync.ts`'s `runGameSync`. Independently mirrored in
+`rs7-bridge-tracker/src/lib/actions/pipelineScrape.ts` — `getNextScrapeDay()`.
 
 **Mechanism — two variants, different resilience:**
-- **Durable explicit cursor column (chess):** `tpl_players.pl_last_synced_end_time` is a column on
+- **Durable explicit cursor column (rs7-chess):** `tpl_players.pl_last_synced_end_time` is a column on
   the per-player row, written only after a sync completes successfully. The raw workfile
   (`wk_gr_gamesraw`) is truncated unconditionally at the start of every run — safe specifically
   *because* the cursor lives on a different, non-truncated table.
-- **Derived-MAX cursor over the production table (next-bridge):** `getNextScrapeDay()` computes the
+- **Derived-MAX cursor over the production table (rs7-bridge-tracker):** `getNextScrapeDay()` computes the
   resume point as `MAX(se_date)+1` from `tse_sessions` (the built production table), never from the
   staging tables (`ts1_sessions`/`ts2_results`) that get truncated by `start-run`. Falls back to a
   configured lookback window when no sessions exist yet, and caps at `toDate`/today so nothing
@@ -220,7 +220,7 @@ simply hasn't had a chance to repeat yet, and (b) when a row references two inde
 rather than by an OR of both — while the workspace-wide "never add FK/CASCADE" rule means none of
 this is enforced by the database.
 
-**Reference implementation:** `chess/src/lib/analysis/purgePositions.ts` —
+**Reference implementation:** `rs7-chess/src/lib/analysis/purgePositions.ts` —
 `purgeStaleReachOnePositions()`, the one explicit, user-approved exception to "never embed
 destructive SQL in application code."
 
@@ -241,7 +241,7 @@ destructive SQL in application code."
    the run purged.
 
 **Known gotchas:**
-- This pattern is chess-only today — no equivalent exists in next-bridge or any other project
+- This pattern is rs7-chess-only today — no equivalent exists in rs7-bridge-tracker or any other project
   scanned. If another project needs a purge/retention mechanism, mirror this shape rather than
   designing a new one.
 - A live estimate column like Postgres's `pg_stat_user_tables.n_live_tup` is stale without a recent
@@ -263,7 +263,7 @@ the same problem (delete-time safety vs. actually removing dependents).
 **Problem it solves:** Without FK constraints, nothing stops an admin UI from deleting a parent row
 that other tables still reference.
 
-**Reference implementation:** `next-bridgeschool` — repeated across ~19 admin table components,
+**Reference implementation:** `rs7-bridgeschool` — repeated across ~19 admin table components,
 e.g. `src/ui/admin/subject/table.tsx`'s `handleDeleteClick_subject()`.
 
 **Mechanism:** Before calling `table_delete`, the handler builds an array of
@@ -285,7 +285,7 @@ should also remove its dependents, rather than being blocked by them (§6.1's ch
 the other side of this same coin — used when dependents should block deletion instead of being
 removed).
 
-**Reference implementation:** `infostore/src/lib/entries.ts` — `deleteEntry()`.
+**Reference implementation:** `rs7-infostore/src/lib/entries.ts` — `deleteEntry()`.
 
 **Mechanism:** Deletes children before the parent, in explicit dependency order, checking success
 after each step and aborting (logging, returning `false`) if any step fails.
@@ -300,7 +300,7 @@ concurrent-delete risk.
 **Problem it solves:** A simpler, single-column version of dedup-before-insert, for records sourced
 from an external identifier (e.g. a URL) where the natural key is a single column.
 
-**Reference implementation:** `infostore/src/lib/entries.ts` — `checkDuplicateUrl()` /
+**Reference implementation:** `rs7-infostore/src/lib/entries.ts` — `checkDuplicateUrl()` /
 `fetchBySourceUrl()`, called from `createEntry()`.
 
 **Mechanism:** A `table_fetch` existence check (`skipCache: true` — correctly bypassing cache for
@@ -311,14 +311,14 @@ write is rejected and logged rather than throwing.
 **Known gotchas:** Plain read-then-write, no transaction — a race between two concurrent submits of
 the same key isn't actually prevented, only the common case is. For a true concurrency guarantee,
 insert with `ON CONFLICT DO NOTHING` via `table_write`'s `conflictColumn` (the rs7-shared-level
-primitive both chess's and next-bridge's own dedup-on-insert wrappers already build on) instead of
+primitive both rs7-chess's and rs7-bridge-tracker's own dedup-on-insert wrappers already build on) instead of
 a separate pre-check.
 
 ---
 
-## 7. Database backup / copy tooling (next-dbadmin)
+## 7. Database backup / copy tooling (rs7-dbadmin)
 
-These three patterns are specific to `next-dbadmin`, the one project whose whole purpose is
+These three patterns are specific to `rs7-dbadmin`, the one project whose whole purpose is
 changing *other* projects' databases via its own UI — not something most projects need, but
 documented here in case another admin/ops tool is ever built with similar requirements.
 
@@ -327,7 +327,7 @@ documented here in case another admin/ops tool is ever built with similar requir
 **Problem it solves:** Let a user snapshot a table in place before a risky operation, and restore
 from it, without leaving the database's normal schema or needing an external backup tool.
 
-**Reference implementation:** `next-dbadmin/src/actions/backupActions.ts` (`table_duplicate_url`,
+**Reference implementation:** `rs7-dbadmin/src/actions/backupActions.ts` (`table_duplicate_url`,
 `table_copy_url`, `table_truncate_url`, `table_drop_url`, `table_seqreset_url`), driven by
 `src/components/BackupConn.tsx`.
 
@@ -339,7 +339,7 @@ destructive UI action is gated behind a confirm dialog first.
 
 **Known gotchas:** Builds SQL with string-interpolated table names — safe only because those names
 are always sourced from `pg_tables`/a fixed connections list, never raw user text. This file is
-explicitly ineligible for promotion into `rs7-shared` (per next-dbadmin's own `.claude/CLAUDE.md`)
+explicitly ineligible for promotion into `rs7-shared` (per rs7-dbadmin's own `.claude/CLAUDE.md`)
 because every function takes a caller-supplied database URL rather than using one fixed configured
 connection, which every other shared DB function assumes.
 
@@ -348,7 +348,7 @@ connection, which every other shared DB function assumes.
 **Problem it solves:** Copy tables from a source database to a target database (e.g. prod → local)
 without silently clobbering existing target data.
 
-**Reference implementation:** `next-dbadmin/src/actions/copyTablesActions.ts` — `copy_tables()` /
+**Reference implementation:** `rs7-dbadmin/src/actions/copyTablesActions.ts` — `copy_tables()` /
 `backup_tables()`.
 
 **Mechanism:** For each table, `copy_tables()` first checks the target's current row count —
@@ -372,7 +372,7 @@ duration — documented inline as materially different from a plain `VACUUM`.
 between source and target?" before a copy/backup decision, without trying to auto-reconcile
 differences.
 
-**Reference implementation:** `next-dbadmin/src/actions/schemaUtils.ts` (`diffDDLMaps`) +
+**Reference implementation:** `rs7-dbadmin/src/actions/schemaUtils.ts` (`diffDDLMaps`) +
 `src/actions/schemaSyncActions.ts` (`compareDDLsFromUrls`).
 
 **Mechanism:** Pulls `pg_dump --schema-only` DDL per table from both databases, normalizes it
@@ -392,7 +392,7 @@ carefully if this diff logic is ever reused elsewhere.
 call at every site that mutates the underlying user data, or stale cached data persists
 indefinitely.
 
-**Reference implementation:** `next-bridgeschool/src/lib/tables/cache/userCache_purge.ts` (wraps
+**Reference implementation:** `rs7-bridgeschool/src/lib/tables/cache/userCache_purge.ts` (wraps
 `rs7-shared`'s `cache_clearUser`) and `userCache_purgeOnSignIn.ts`, called from the NextAuth
 sign-in callback.
 
@@ -427,7 +427,7 @@ the other project in ways that look like that project's own fault:
 **Two fixes — which one depends on the program being launched:**
 
 1. **Explicit near-empty `env`** — works when the launched program builds its own fresh
-   environment for what it opens. Reference: `richard-dashboard/src/app/actions/devServer.ts` —
+   environment for what it opens. Reference: `rs7-dashboard/src/app/actions/devServer.ts` —
    `startDevServer()` + `CLEAN_ENV_KEYS` (2026-07-24: dev-server Start button via
    `wt new-tab ... cmd /k <script>.bat`). Pass an explicit `env` to `exec`/`spawn` instead of none;
    bisection there showed the contents don't matter, only that an `env` is passed, because Windows
@@ -463,6 +463,6 @@ the other project in ways that look like that project's own fault:
 ## Not found / explicitly ruled out
 
 Checked and confirmed to have **no** pipeline/cron/run-id/sync/purge mechanism worth indexing:
-`richard-dashboard` (no database), `bristol-house` (plain CRUD over `table_*` only, no API routes
-at all), `claude_setup` (a documentation/browsing site, not an application with data pipelines).
+`rs7-dashboard` (no database), `rs7-bristol-house` (plain CRUD over `table_*` only, no API routes
+at all), `rs7-claude-setup` (a documentation/browsing site, not an application with data pipelines).
 Re-check these only if their scope materially changes.

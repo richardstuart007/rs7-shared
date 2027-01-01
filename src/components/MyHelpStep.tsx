@@ -21,6 +21,12 @@
 //      labelColumnClass     — width class applied to the Input row's label cell, which
 //                             sets the table's label-column width for every row; defaults
 //                             to MyHelpStep_labelColumnDftClass
+//      headerClass          — panel heading row; defaults to MyHelpStep_headerClass
+//      tableContainerClass  — box around the table; defaults to MyHelpStep_tableContainerClass
+//      labelCellClass       — left-hand cells; defaults to MyHelpStep_labelCellClass
+//      valueCellClass       — right-hand cells; defaults to MyHelpStep_valueCellClass
+//      rowBorderClass       — line under every row except the last; defaults to
+//                             MyHelpStep_rowBorderClass
 //
 //  2) NOTES
 //    See MyHelp.tsx's header for how showCloseButton/closeOnOutsideClick interact with the
@@ -29,6 +35,8 @@
 //  3) CHANGE HISTORY
 //    2026-08-25 — added showCloseButton/closeOnOutsideClick props (both default true,
 //                 preserving the prior unconditional behavior for every existing caller)
+//    2027-01-02 — added headerClass, tableContainerClass, labelCellClass, valueCellClass and
+//                 rowBorderClass props
 //==============================================================================================
 
 import { useState, useRef, useEffect } from 'react';
@@ -37,6 +45,11 @@ import {
   MyHelpStep_panelDftClass,
   MyHelpStep_closeButtonDftClass,
   MyHelpStep_labelColumnDftClass,
+  MyHelpStep_headerClass,
+  MyHelpStep_tableContainerClass,
+  MyHelpStep_labelCellClass,
+  MyHelpStep_valueCellClass,
+  MyHelpStep_rowBorderClass,
 } from '../constants';
 
 export type MyHelpStepProps = {
@@ -52,6 +65,11 @@ export type MyHelpStepProps = {
   panelClass?: string;
   closeButtonClass?: string;
   labelColumnClass?: string;
+  headerClass?: string;
+  tableContainerClass?: string;
+  labelCellClass?: string;
+  valueCellClass?: string;
+  rowBorderClass?: string;
 };
 
 export function MyHelpStep({
@@ -67,6 +85,11 @@ export function MyHelpStep({
   panelClass = MyHelpStep_panelDftClass,
   closeButtonClass = MyHelpStep_closeButtonDftClass,
   labelColumnClass = MyHelpStep_labelColumnDftClass,
+  headerClass = MyHelpStep_headerClass,
+  tableContainerClass = MyHelpStep_tableContainerClass,
+  labelCellClass = MyHelpStep_labelCellClass,
+  valueCellClass = MyHelpStep_valueCellClass,
+  rowBorderClass = MyHelpStep_rowBorderClass,
 }: MyHelpStepProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
@@ -87,9 +110,12 @@ export function MyHelpStep({
     return () => document.removeEventListener('mousedown', onClickOutside);
   }, [closeOnOutsideClick]);
 
-  const inputLabelClass = `font-semibold text-gray-500 ${labelColumnClass} px-3 py-2 border-b border-gray-100 whitespace-nowrap`;
-  const outputLabelClass = `font-semibold text-gray-500 px-3 py-2 whitespace-nowrap ${consumers ? 'border-b border-gray-100' : ''}`;
-  const outputValueClass = `text-gray-700 px-3 py-2 ${consumers ? 'border-b border-gray-100' : ''}`;
+  const inputLabelClass = `${labelCellClass} ${labelColumnClass} ${rowBorderClass}`;
+  const processingLabelClass = `${labelCellClass} ${rowBorderClass}`;
+  const borderedValueClass = `${valueCellClass} ${rowBorderClass}`;
+  const outputBorderClass = consumers ? ` ${rowBorderClass}` : '';
+  const outputLabelClass = `${labelCellClass}${outputBorderClass}`;
+  const outputValueClass = `${valueCellClass}${outputBorderClass}`;
 
   return (
     <span ref={ref} className="inline-block">
@@ -103,7 +129,7 @@ export function MyHelpStep({
 
       {open && (
         <div className={panelClass}>
-          <div className="flex justify-between items-center mb-3">
+          <div className={headerClass}>
             <p className="font-semibold text-blue-800 text-sm">{title}</p>
             {showCloseButton && (
               <button
@@ -116,14 +142,14 @@ export function MyHelpStep({
             )}
           </div>
 
-          <div className="bg-white border border-blue-100 rounded">
+          <div className={tableContainerClass}>
             <table className="w-full text-xs border-collapse">
               <tbody>
                 <tr className="align-top">
                   <td className={inputLabelClass}>
                     Input
                   </td>
-                  <td className="text-gray-700 px-3 py-2 border-b border-gray-100">
+                  <td className={borderedValueClass}>
                     {input.map((s, i) => {
                       const itemClass = i > 0 ? 'mt-0.5' : '';
                       return (
@@ -135,10 +161,10 @@ export function MyHelpStep({
                   </td>
                 </tr>
                 <tr className="align-top">
-                  <td className="font-semibold text-gray-500 px-3 py-2 border-b border-gray-100 whitespace-nowrap">
+                  <td className={processingLabelClass}>
                     Processing
                   </td>
-                  <td className="text-gray-700 px-3 py-2 border-b border-gray-100">
+                  <td className={borderedValueClass}>
                     {processing}
                   </td>
                 </tr>
@@ -163,10 +189,10 @@ export function MyHelpStep({
                 </tr>
                 {consumers && (
                   <tr className="align-top">
-                    <td className="font-semibold text-gray-500 px-3 py-2 whitespace-nowrap">
+                    <td className={labelCellClass}>
                       Consumers
                     </td>
-                    <td className="text-gray-700 px-3 py-2">
+                    <td className={valueCellClass}>
                       {consumers.map((s, i) => {
                         const itemClass = i > 0 ? 'mt-0.5' : '';
                         return (

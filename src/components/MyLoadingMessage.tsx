@@ -10,6 +10,10 @@
 //      containerClass — wrapper div classes; defaults to MyLoadingMessage_containerDftClass
 //      messageClass   — classes applied to both message lines; defaults to
 //                       MyLoadingMessage_messageDftClass
+//      hourGlassOverrideClass — forwarded to MyHourGlass's overrideClass (e.g. its size)
+//
+//  3) CHANGE HISTORY
+//    2027-01-02 — added hourGlassOverrideClass prop
 //==============================================================================================
 
 import { MyHourGlass } from './MyHourGlass'
@@ -20,6 +24,7 @@ type Props = {
   message2?: string
   containerClass?: string
   messageClass?: string
+  hourGlassOverrideClass?: string
 }
 
 export function MyLoadingMessage({
@@ -27,11 +32,12 @@ export function MyLoadingMessage({
   message2 = '',
   containerClass = MyLoadingMessage_containerDftClass,
   messageClass = MyLoadingMessage_messageDftClass,
+  hourGlassOverrideClass,
 }: Props) {
   return (
     <div className={containerClass}>
       <p className={messageClass}>{message1}</p>
-      <MyHourGlass />
+      <MyHourGlass overrideClass={hourGlassOverrideClass} />
       <p className={messageClass}>{message2}</p>
     </div>
   )

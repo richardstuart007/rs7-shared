@@ -5,7 +5,7 @@
 //    MySelect — labelled select with optional string options or children
 //
 //    Parameters:
-//      label         — optional label text; also used to auto-derive id when id is omitted
+//      label         — optional label text
 //      options       — flat string values, or {value,label} pairs when label !== value; when
 //                      empty, renders `children` as raw <option> elements instead
 //      searchEnabled — shows a search box above the select that filters options by label;
@@ -15,8 +15,10 @@
 //      labelClass    — label classes; defaults to MySelect_labelDftClass
 //      containerClass — wrapper classes; defaults to MySelect_containerDftClass
 //      searchClass   — search input classes; defaults to MySelect_searchDftClass
+//      controlClass  — wrapper around the search box and select; defaults to MySelect_controlClass
 //      disabled      — fades it with the not-allowed cursor (also sets aria-disabled)
-//      id, value, onChange, ...rest — standard <select> props, passed through
+//      id            — the select's id; when omitted and there is a label, a unique one is made
+//      value, onChange, ...rest — standard <select> props, passed through
 //
 //  2) NOTES
 //    The auto-select-on-single-match behavior requires a controlled <select> — both value and
@@ -32,16 +34,19 @@
 //                 silently clearing an already-selected value; now guarded by hasRealOptions
 //    2026-12-25 — disabled now also sets aria-disabled, so a disabled select is faded with the
 //                 not-allowed cursor; a caller's own aria-disabled still wins
+//    2027-01-02 — added controlClass prop; with no id passed, the id is now unique instead of made
+//                 from the label text, so two with the same label no longer share one
 //==============================================================================================
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { myMergeClasses } from './MyMergeClasses'
 import { MyInput } from './MyInput'
 import {
   MySelect_dftClass,
   MySelect_labelDftClass,
   MySelect_containerDftClass,
-  MySelect_searchDftClass
+  MySelect_searchDftClass,
+  MySelect_controlClass
 } from '../constants'
 
 export type MySelectOption = string | { value: string; label: string }
@@ -55,6 +60,7 @@ type Props = React.SelectHTMLAttributes<HTMLSelectElement> & {
   labelClass?: string
   containerClass?: string
   searchClass?: string
+  controlClass?: string
 }
 
 export default function MySelect({
@@ -66,6 +72,7 @@ export default function MySelect({
   labelClass = MySelect_labelDftClass,
   containerClass = MySelect_containerDftClass,
   searchClass = MySelect_searchDftClass,
+  controlClass = MySelect_controlClass,
   children,
   id,
   value,
@@ -74,7 +81,8 @@ export default function MySelect({
   ...rest
 }: Props) {
   const [searchTerm, setSearchTerm] = useState<string>('')
-  const autoId = id ?? (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined)
+  const generatedId = useId()
+  const autoId = id ?? (label ? generatedId : undefined)
   const className = myMergeClasses(MySelect_dftClass, overrideClass)
 
   //----------------------------------------------------------------------------------------------
@@ -152,7 +160,7 @@ export default function MySelect({
   return (
     <div className={containerClass}>
       {label && <label htmlFor={autoId} className={labelClass}>{label}</label>}
-      <div className='flex flex-col gap-1'>
+      <div className={controlClass}>
         {showSearch && (
           <MyInput
             overrideClass={searchClass}

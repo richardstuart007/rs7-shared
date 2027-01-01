@@ -8,15 +8,32 @@
 //      tabs       — the tab list, each with a label and its rendered content
 //      persistKey — when supplied, the active tab is saved to (and restored from)
 //                   sessionStorage under this key, surviving navigation away and back
+//      navClass     — tab bar classes; defaults to OwnerPage_navClass
+//      contentClass — wrapper around the active tab's content; defaults to OwnerPage_contentClass
+//
+//  3) CHANGE HISTORY
+//    2027-01-02 — added navClass and contentClass props
 //==============================================================================================
 
 import { Fragment, Suspense, useEffect, useRef, useState } from 'react'
 import { MyTab } from '../components/MyTab'
-import { SessionStorageKeyPrefixShared } from '../constants'
+import { SessionStorageKeyPrefixShared, OwnerPage_navClass, OwnerPage_contentClass } from '../constants'
 
 type TabConfig = { label: string; content: React.ReactNode }
 
-export default function OwnerPage({ tabs, persistKey }: { tabs: TabConfig[]; persistKey?: string }) {
+type Props = {
+  tabs: TabConfig[]
+  persistKey?: string
+  navClass?: string
+  contentClass?: string
+}
+
+export default function OwnerPage({
+  tabs,
+  persistKey,
+  navClass = OwnerPage_navClass,
+  contentClass = OwnerPage_contentClass,
+}: Props) {
   const [activeTab, setActiveTab] = useState(tabs[0].label)
   const restoredRef = useRef(false)
 
@@ -48,7 +65,7 @@ export default function OwnerPage({ tabs, persistKey }: { tabs: TabConfig[]; per
 
   return (
     <>
-      <nav className='flex gap-6 pt-6 pb-0 border-b border-gray-200 text-sm'>
+      <nav className={navClass}>
         {tabs.map(tab => {
           const isActive = activeTab === tab.label
           return (
@@ -66,7 +83,7 @@ export default function OwnerPage({ tabs, persistKey }: { tabs: TabConfig[]; per
         })}
       </nav>
       <Suspense>
-        <div className='pt-4'>
+        <div className={contentClass}>
           {tabs.map(tab => {
             const isActive = activeTab === tab.label
             return (

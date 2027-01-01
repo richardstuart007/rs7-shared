@@ -16,3 +16,12 @@
   font-size: 0.5rem;
   line-height: 0.875rem;
 }
+
+@theme {
+  --animate-flip: flip 2s ease-in-out infinite;
+
+  @keyframes flip {
+    0%, 50% { transform: rotate(0deg); }
+    100% { transform: rotate(180deg); }
+  }
+}

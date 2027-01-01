@@ -7,7 +7,8 @@
 //    Parameters:
 //      children      — link contents
 //      overrideClass — caller classes merged over MyLink_dftClass via myMergeClasses
-//      href          — pathname + optional segment/query object, built into the final URL
+//      href          — an object, not a string: { reference, pathname, segment?, query? }. The URL
+//                      is built from pathname and query only; reference and segment are not used
 //      caller        — accepted but unused (kept for call-site compatibility)
 //      ...rest       — all other Next.js <Link> props, passed through
 //==============================================================================================

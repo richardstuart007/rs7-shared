@@ -18,11 +18,15 @@
 //                              MyPopup_closeButtonDftClass
 //      closeIconClass        — close icon (XMarkIcon) classes; defaults to
 //                              MyPopup_closeIconDftClass
+//      contentClass          — wrapper around children; defaults to MyPopup_contentClass
 //
 //  2) NOTES
 //    closeOnBackdropClick defaults false (not true) so every existing consumer —
 //    including MyConfirmDialog, which renders MyPopup internally — keeps its current
 //    behavior unchanged unless it explicitly opts in.
+//
+//  3) CHANGE HISTORY
+//    2027-01-02 — added contentClass prop
 //==============================================================================================
 
 import { ReactNode } from 'react'
@@ -33,7 +37,8 @@ import {
   MyPopup_dftClass,
   MyPopup_overlayDftClass,
   MyPopup_closeButtonDftClass,
-  MyPopup_closeIconDftClass
+  MyPopup_closeIconDftClass,
+  MyPopup_contentClass
 } from '../constants'
 
 type Props = {
@@ -45,6 +50,7 @@ type Props = {
   overlayClass?: string
   closeButtonClass?: string
   closeIconClass?: string
+  contentClass?: string
 }
 
 export default function MyPopup({
@@ -56,6 +62,7 @@ export default function MyPopup({
   overlayClass = MyPopup_overlayDftClass,
   closeButtonClass = MyPopup_closeButtonDftClass,
   closeIconClass = MyPopup_closeIconDftClass,
+  contentClass = MyPopup_contentClass,
 }: Props) {
   if (!isOpen) return null
 
@@ -68,7 +75,7 @@ export default function MyPopup({
         <MyButton onClick={onClose} overrideClass={closeButtonClass}>
           <XMarkIcon className={closeIconClass} />
         </MyButton>
-        <div className='mt-4'>{children}</div>
+        <div className={contentClass}>{children}</div>
       </div>
     </div>
   )

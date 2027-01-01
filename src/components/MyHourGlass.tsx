@@ -6,6 +6,10 @@
 //
 //    Parameters:
 //      overrideClass — caller classes merged over MyHourGlass_dftClass via myMergeClasses
+//
+//  2) NOTES
+//    The movement comes from the animate-flip class, which Tailwind doesn't have: the project's own
+//    globals.css must define it (see CONSUMING_PROJECTS.md). Without it the hourglass stands still.
 //==============================================================================================
 
 import { myMergeClasses } from './MyMergeClasses'
