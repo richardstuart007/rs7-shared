@@ -431,7 +431,7 @@ prop list, a second header with that detail. Import each by name, e.g.
 | `MyInputNumeric` | Numeric input with min/max (optionally clamped on blur via `clampOnBlur`), decimals/integerOnly filtering, blur-formats to fixed decimal places, no negative values |
 | `MyTextarea` | Textarea |
 | `MySelect` | Labelled select for pre-supplied options (`options` or `children`); use `MySelectTable` instead when options come from a DB table |
-| `MySelectMulti` | Compact checkbox-dropdown multi-select for filter bars |
+| `MySelectMulti` | Compact checkbox-dropdown multi-select for filter bars; `untickFromAll` suits "what to show" lists (all start ticked, a click removes just that one) |
 | `MySelectRows` | Rows-per-page dropdown, for use alongside `MyPagination` |
 | `MyPagination` | Page-number pagination controls |
 | `MyPaginationFooter` | `MySelectRows` + `MyPagination` + a total-rows count combined in one row |

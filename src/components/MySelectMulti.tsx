@@ -13,6 +13,9 @@
 //      minSelected, maxSelected — optional selection-count bounds; toggling that would violate
 //                                 a bound is ignored (or, when min === max, rotates the oldest
 //                                 selection out)
+//      untickFromAll            — when true, "all selected" shows every option ticked and a
+//                                 click removes just that one; defaults to false (a click
+//                                 while all are selected leaves only that one)
 //      overrideClass, labelClass, containerClass, panelClass,
 //      mergePanelWidthClass, mergePanelMaxHeightClass, mergeRowClass,
 //      mergeSelectAllRowClass, mergeCheckboxClass — style overrides for each sub-element,
@@ -35,6 +38,16 @@
 //    narrows the selection to just that one item (not "all minus one"). When selected is
 //    empty, the "select all" row's own checkbox also stays unchecked — only the trigger label
 //    changes.
+//
+//    untickFromAll changes that for "what to show" lists (e.g. which table columns are shown):
+//    while everything is selected the "select all" row and every option render ticked, and
+//    clicking a ticked option removes only that one. An empty selection counts as everything
+//    selected, and so does one holding only values that are no longer in `options` (unknown
+//    values are ignored, and dropped at the next click). The last ticked option can't be
+//    unticked: the minimum is minSelected, and never below 1. That built-in minimum adds no
+//    hover tooltip. If maxSelected is below options.length, "all" is impossible and
+//    untickFromAll has no effect. rs7-shared-native's MySelectMulti has the same prop with the
+//    same rules — keep the two in sync.
 //
 //    Floating selections: whenever an item is checked, it floats to the top of the open panel
 //    (above a divider, MySelectMulti_selectedDividerClass); unchecking it sinks it back to its
@@ -76,6 +89,10 @@
 //    whitespace-nowrap and not wrapped automatically — a label wider than the panel is
 //    silently clipped on the right (no scrollbar, overflow-x-hidden); widen the trigger
 //    (overrideClass) or the panel (mergePanelWidthClass) if that shows up in testing.
+//
+//  3) CHANGE HISTORY
+//    2027-01-01 — added untickFromAll prop (default false): all options show ticked while
+//                 everything is selected, and a click removes just that one
 //==============================================================================================
 
 import { useState, useRef, useEffect } from 'react'
@@ -107,6 +124,7 @@ type Props = {
   selectAllLabel?: string
   minSelected?: number
   maxSelected?: number
+  untickFromAll?: boolean
   //
   //  Style
   //
@@ -133,6 +151,7 @@ export default function MySelectMulti({
   selectAllLabel = 'All',
   minSelected,
   maxSelected,
+  untickFromAll = false,
   //
   //  Style
   //
@@ -170,11 +189,14 @@ export default function MySelectMulti({
     return () => document.removeEventListener('mousedown', onClickOutside)
   }, [])
 
-  const allSelected = selected.length === normalized.length
   const canSelectAll = maxSelected === undefined || maxSelected >= normalized.length
+  const untickActive = untickFromAll && canSelectAll
+  const effectiveSelected = untickActive ? getUntickSelected() : selected
+  const allSelected = effectiveSelected.length === normalized.length
+  const showAllUnticked = allSelected && !untickActive
 
-  const countLabel = maxSelected !== undefined ? `${selected.length}/${maxSelected} selected` : `${selected.length} selected`
-  const display = allSelected || selected.length === 0 ? selectAllLabel : countLabel
+  const countLabel = maxSelected !== undefined ? `${effectiveSelected.length}/${maxSelected} selected` : `${effectiveSelected.length} selected`
+  const display = allSelected || effectiveSelected.length === 0 ? selectAllLabel : countLabel
   let constraintTitle: string | undefined
   if (minSelected !== undefined && maxSelected !== undefined) {
     constraintTitle = minSelected === maxSelected ? `Select ${minSelected}` : `Select ${minSelected}-${maxSelected}`
@@ -183,8 +205,8 @@ export default function MySelectMulti({
   } else if (maxSelected !== undefined) {
     constraintTitle = `Select up to ${maxSelected}`
   }
-  const selectedItems = normalized.filter(opt => selected.includes(opt.value))
-  const unselectedItems = normalized.filter(opt => !selected.includes(opt.value))
+  const selectedItems = normalized.filter(opt => effectiveSelected.includes(opt.value))
+  const unselectedItems = normalized.filter(opt => !effectiveSelected.includes(opt.value))
   const showDivider = selectedItems.length > 0 && unselectedItems.length > 0
 
   return (
@@ -216,7 +238,7 @@ export default function MySelectMulti({
               </label>
             )}
             {selectedItems.map(opt => {
-              const isChecked = allSelected ? false : selected.includes(opt.value)
+              const isChecked = showAllUnticked ? false : effectiveSelected.includes(opt.value)
               return (
                 <label key={opt.value} className={rowClassName}>
                   <input
@@ -233,7 +255,7 @@ export default function MySelectMulti({
               <div className={MySelectMulti_selectedDividerClass} />
             )}
             {unselectedItems.map(opt => {
-              const isChecked = allSelected ? false : selected.includes(opt.value)
+              const isChecked = showAllUnticked ? false : effectiveSelected.includes(opt.value)
               return (
                 <label key={opt.value} className={rowClassName}>
                   <input
@@ -253,6 +275,20 @@ export default function MySelectMulti({
   )
 
   //----------------------------------------------------------------------------------------------
+  //  getUntickSelected — the selection as untickFromAll sees it: values no longer in options
+  //  are ignored, and an empty result counts as every option selected
+  //
+  //  Returns:
+  //    the selected option values, never empty unless there are no options
+  //----------------------------------------------------------------------------------------------
+  function getUntickSelected(): string[] {
+    const optionValues = normalized.map(opt => opt.value)
+    const knownSelected = selected.filter(v => optionValues.includes(v))
+    const result = knownSelected.length === 0 ? optionValues : knownSelected
+    return result
+  }
+
+  //----------------------------------------------------------------------------------------------
   //  selectAll — selects every option, unless maxSelected is below the option count
   //----------------------------------------------------------------------------------------------
   function selectAll() {
@@ -265,12 +301,18 @@ export default function MySelectMulti({
   //  Toggling off the last item while "all" is showing collapses to just that one item
   //  (since allSelected renders every checkbox as unchecked); a toggle-on that would
   //  exceed maxSelected is ignored, unless minSelected === maxSelected, in which case
-  //  the oldest selection rotates out to make room for the new one
+  //  the oldest selection rotates out to make room for the new one. With untickFromAll in
+  //  effect it goes to toggleUntick instead
   //
   //  Params:
   //    value — the option value being toggled
   //----------------------------------------------------------------------------------------------
   function toggle(value: string) {
+    if (untickActive) {
+      toggleUntick(value)
+      return
+    }
+
     const isSelected = selected.includes(value)
 
     if (isSelected) {
@@ -293,6 +335,25 @@ export default function MySelectMulti({
       return
     }
     onChange([...selected, value])
+  }
+
+  //----------------------------------------------------------------------------------------------
+  //  toggleUntick — toggle for untickFromAll: removes or adds just the clicked option; a
+  //  removal that would leave fewer than minSelected (never below 1) is ignored. No
+  //  maxSelected check is needed, as untickFromAll only applies when every option fits
+  //
+  //  Params:
+  //    value — the option value being toggled
+  //----------------------------------------------------------------------------------------------
+  function toggleUntick(value: string) {
+    if (!effectiveSelected.includes(value)) {
+      onChange([...effectiveSelected, value])
+      return
+    }
+    const candidate = effectiveSelected.filter(v => v !== value)
+    const minimum = Math.max(minSelected ?? 1, 1)
+    if (candidate.length < minimum) return
+    onChange(candidate)
   }
 }
 

@@ -1755,6 +1755,7 @@ type SelectMultiControlProps = {
   selectAllLabel: string
   minSelected: string
   maxSelected: string
+  untickFromAll: boolean
   //
   //  Style
   //
@@ -1775,6 +1776,7 @@ const selectMultiDefaults: SelectMultiControlProps = {
   selectAllLabel: 'All',
   minSelected: '',
   maxSelected: '',
+  untickFromAll: false,
   overrideClass: '',
   labelClass: MySelectMulti_labelDftClass,
   containerClass: MySelectMulti_containerDftClass,
@@ -1834,6 +1836,9 @@ function MySelectMultiTab() {
           <ControlRow label='maxSelected'>
             <MyInput type='number' value={draft.maxSelected} onChange={e => setDraft(d => ({ ...d, maxSelected: e.target.value }))} overrideClass='w-20' />
           </ControlRow>
+          <ControlRow label='untickFromAll'>
+            <MyToggle inputName='demo-selectmulti-untickfromall' inputValue={draft.untickFromAll} onChange={e => setDraft(d => ({ ...d, untickFromAll: e.target.checked }))} />
+          </ControlRow>
           <ControlRow label='overrideClass'>
             <MyTextarea
               value={draft.overrideClass}
@@ -1880,6 +1885,7 @@ function MySelectMultiTab() {
           selectAllLabel={applied.selectAllLabel}
           minSelected={minSelectedNum}
           maxSelected={maxSelectedNum}
+          untickFromAll={applied.untickFromAll}
           overrideClass={applied.overrideClass}
           labelClass={applied.labelClass || undefined}
           containerClass={applied.containerClass || undefined}
